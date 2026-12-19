@@ -1,0 +1,32 @@
+#ifndef VECTOR_ICONS_H
+#define VECTOR_ICONS_H
+
+class BBitmap;
+
+enum VectorIconType {
+	VICON_NEW_NOTE,
+	VICON_NEW_NOTEBOOK,
+	VICON_DELETE,
+	VICON_SEARCH,
+	VICON_CLEAR,
+	VICON_PANEL_NOTEBOOKS,
+	VICON_PANEL_NOTES,
+	VICON_SPLIT_VIEW,
+	VICON_EDITOR_VIEW,
+	VICON_PREVIEW_VIEW,
+	VICON_MD_BOLD,
+	VICON_MD_ITALIC,
+	VICON_MD_H1,
+	VICON_MD_CODE,
+	VICON_MD_LIST,
+	VICON_MD_QUOTE,
+	VICON_QUIT,
+	VICON_INFO
+};
+
+class VectorIcons {
+public:
+	static BBitmap* Create(VectorIconType type, float size);
+};
+
+#endif // VECTOR_ICONS_H

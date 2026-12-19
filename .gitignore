@@ -1,0 +1,13 @@
+objects.*/
+*.o
+*.hpkg
+*.odt
+*.ott
+*.docx
+*.rtf
+*.pdf
+*.epub
+*.mobi
+*.html
+*.txt
+!LICENSE

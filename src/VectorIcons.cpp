@@ -1,0 +1,250 @@
+#include "VectorIcons.h"
+
+#include <Bitmap.h>
+#include <Font.h>
+#include <InterfaceDefs.h>
+#include <Polygon.h>
+#include <View.h>
+#include <cstring>
+
+BBitmap* VectorIcons::Create(VectorIconType type, float size)
+{
+	BRect bounds(0, 0, size - 1, size - 1);
+	BBitmap* bitmap = new BBitmap(bounds, B_RGBA32, true);
+	if (bitmap->InitCheck() != B_OK) {
+		delete bitmap;
+		return nullptr;
+	}
+
+	memset(bitmap->Bits(), 0, bitmap->BitsLength());
+
+	BView* view = new BView(bounds, "icon_drawer", B_FOLLOW_ALL, 0);
+	bitmap->Lock();
+	bitmap->AddChild(view);
+	view->SetFlags(view->Flags() | B_SUBPIXEL_PRECISE);
+
+	float s = size;
+	float m = s * 0.12f;
+	float r = s - m;
+	float mid = s * 0.5f;
+
+	switch (type) {
+		case VICON_NEW_NOTE: {
+			// Cień kartki
+			view->SetHighColor(make_color(0, 0, 0, 80));
+			view->FillRoundRect(BRect(m + 3, m + 2, r - 2, r), 3.0f, 3.0f);
+			// Kartka papieru z zagiętym rogiem
+			float fold = s * 0.24f;
+			BPoint pts[5] = {
+				BPoint(m + 2, m), BPoint(r - 3 - fold, m),
+				BPoint(r - 3, m + fold), BPoint(r - 3, r - 1), BPoint(m + 2, r - 1)
+			};
+			view->SetHighColor(make_color(235, 242, 250));
+			view->FillPolygon(pts, 5);
+			view->SetHighColor(make_color(90, 140, 200));
+			view->SetPenSize(1.3f);
+			view->StrokePolygon(pts, 5);
+			// Zagięty róg
+			BPoint corner[3] = {
+				BPoint(r - 3 - fold, m), BPoint(r - 3, m + fold), BPoint(r - 3 - fold, m + fold)
+			};
+			view->SetHighColor(make_color(175, 200, 230));
+			view->FillPolygon(corner, 3);
+			// Linie tekstu na kartce
+			view->SetHighColor(make_color(130, 155, 185));
+			view->StrokeLine(BPoint(m + 5, m + fold + 3), BPoint(r - 7, m + fold + 3));
+			view->StrokeLine(BPoint(m + 5, m + fold + 7), BPoint(mid + 1, m + fold + 7));
+			// Zielone kółko z białym plusem w rogu
+			float bRad = s * 0.21f;
+			BPoint bc(r - bRad - 1, r - bRad - 1);
+			view->SetHighColor(make_color(56, 161, 105));
+			view->FillEllipse(bc, bRad, bRad);
+			view->SetHighColor(make_color(255, 255, 255));
+			view->SetPenSize(1.8f);
+			float p = bRad * 0.55f;
+			view->StrokeLine(BPoint(bc.x - p, bc.y), BPoint(bc.x + p, bc.y));
+			view->StrokeLine(BPoint(bc.x, bc.y - p), BPoint(bc.x, bc.y + p));
+			break;
+		}
+		case VICON_NEW_NOTEBOOK: {
+			// Tylna okładka teczki z zakładką
+			view->SetHighColor(make_color(214, 158, 46));
+			view->FillRoundRect(BRect(m, m + 1, mid + 1, m + 7), 2.5f, 2.5f);
+			view->FillRoundRect(BRect(m, m + 3, r, r - 2), 3.0f, 3.0f);
+			// Biała kartka wystająca ze środka
+			view->SetHighColor(make_color(245, 245, 245));
+			view->FillRect(BRect(m + 3, m + 5, r - 3, m + 9));
+			// Przednia złota klapa folderu
+			view->SetHighColor(make_color(246, 211, 101));
+			view->FillRoundRect(BRect(m, m + 7, r, r - 1), 3.0f, 3.0f);
+			view->SetHighColor(make_color(183, 121, 31));
+			view->SetPenSize(1.3f);
+			view->StrokeRoundRect(BRect(m, m + 7, r, r - 1), 3.0f, 3.0f);
+			break;
+		}
+		case VICON_DELETE: {
+			// Korpus kosza
+			BRect body(m + 4, m + 6, r - 4, r - 1);
+			view->SetHighColor(make_color(229, 62, 62));
+			view->FillRoundRect(body, 2.5f, 2.5f);
+			view->SetHighColor(make_color(155, 44, 44));
+			view->SetPenSize(1.3f);
+			view->StrokeRoundRect(body, 2.5f, 2.5f);
+			// Pokrywa i uchwyt
+			view->SetHighColor(make_color(245, 101, 101));
+			view->FillRoundRect(BRect(m + 2, m + 3, r - 2, m + 6), 1.5f, 1.5f);
+			view->StrokeRect(BRect(mid - 3, m + 1, mid + 3, m + 3));
+			// Jasne żebrowanie kosza
+			view->SetHighColor(make_color(254, 215, 215));
+			view->StrokeLine(BPoint(mid - 3, m + 9), BPoint(mid - 3, r - 4));
+			view->StrokeLine(BPoint(mid, m + 9), BPoint(mid, r - 4));
+			view->StrokeLine(BPoint(mid + 3, m + 9), BPoint(mid + 3, r - 4));
+			break;
+		}
+		case VICON_SEARCH: {
+			float rad = s * 0.25f;
+			BPoint c(mid - 2.5f, mid - 2.5f);
+			// Rączka lupy
+			view->SetHighColor(make_color(160, 174, 192));
+			view->SetPenSize(3.2f);
+			view->StrokeLine(BPoint(c.x + rad * 0.7f, c.y + rad * 0.7f), BPoint(r - 1.5f, r - 1.5f));
+			// Szkło powiększające + błysk
+			view->SetHighColor(make_color(129, 230, 217, 140));
+			view->FillEllipse(c, rad, rad);
+			view->SetHighColor(make_color(49, 151, 149));
+			view->SetPenSize(2.0f);
+			view->StrokeEllipse(c, rad, rad);
+			view->SetHighColor(make_color(255, 255, 255, 200));
+			view->SetPenSize(1.4f);
+			view->StrokeArc(c, rad * 0.6f, rad * 0.6f, 110.0f, 70.0f);
+			break;
+		}
+		case VICON_CLEAR: {
+			view->SetHighColor(make_color(229, 62, 62));
+			view->FillEllipse(BPoint(mid, mid), s * 0.34f, s * 0.34f);
+			view->SetHighColor(make_color(255, 255, 255));
+			view->SetPenSize(1.6f);
+			float p = s * 0.16f;
+			view->StrokeLine(BPoint(mid - p, mid - p), BPoint(mid + p, mid + p));
+			view->StrokeLine(BPoint(mid + p, mid - p), BPoint(mid - p, mid + p));
+			break;
+		}
+		case VICON_PANEL_NOTEBOOKS:
+		case VICON_PANEL_NOTES:
+		case VICON_SPLIT_VIEW:
+		case VICON_PREVIEW_VIEW: {
+			BRect box(m, m + 2, r, r - 2);
+			float w = box.Width();
+			float x1 = box.left + w * 0.26f;
+			float x2 = box.left + w * 0.54f;
+
+			// Tło okna (ciemny łupkowy)
+			view->SetHighColor(make_color(45, 55, 72));
+			view->FillRoundRect(box, 3.5f, 3.5f);
+
+			// Podświetlenie aktywnego panelu w zależności od ikony
+			if (type == VICON_PANEL_NOTEBOOKS) {
+				view->SetHighColor(make_color(236, 201, 75)); // Złoty: 1. panel (Notatniki)
+				view->FillRect(BRect(box.left + 1, box.top + 1, x1, box.bottom - 1));
+			} else if (type == VICON_PANEL_NOTES) {
+				view->SetHighColor(make_color(66, 153, 225)); // Niebieski: 2. panel (Lista/Szukaj)
+				view->FillRect(BRect(x1, box.top + 1, x2, box.bottom - 1));
+			} else {
+				view->SetHighColor(make_color(159, 122, 234)); // Fioletowy: 3. panel (Edytor/Podgląd)
+				view->FillRect(BRect(x2, box.top + 1, box.right - 1, box.bottom - 1));
+			}
+
+			// Ramka i pionowe linie podziału 3 kolumn
+			view->SetHighColor(make_color(203, 213, 224));
+			view->SetPenSize(1.5f);
+			view->StrokeRoundRect(box, 3.5f, 3.5f);
+			view->StrokeLine(BPoint(x1, box.top + 1), BPoint(x1, box.bottom - 1));
+			view->StrokeLine(BPoint(x2, box.top + 1), BPoint(x2, box.bottom - 1));
+			break;
+		}
+		case VICON_EDITOR_VIEW: {
+			view->SetHighColor(make_color(66, 153, 225));
+			view->SetPenSize(1.6f);
+			view->StrokeRoundRect(BRect(m, m + 2, r, r - 2), 3.0f, 3.0f);
+			view->StrokeLine(BPoint(m + 4, mid - 3), BPoint(r - 4, mid - 3));
+			view->StrokeLine(BPoint(m + 4, mid + 3), BPoint(mid + 3, mid + 3));
+			break;
+		}
+		case VICON_MD_BOLD: {
+			BFont f(be_bold_font);
+			f.SetSize(s * 0.74f);
+			view->SetFont(&f);
+			view->SetHighColor(make_color(246, 224, 94));
+			view->DrawString("B", BPoint(s * 0.25f, s * 0.78f));
+			break;
+		}
+		case VICON_MD_ITALIC: {
+			BFont f(be_bold_font);
+			f.SetFace(B_BOLD_FACE | B_ITALIC_FACE);
+			f.SetSize(s * 0.74f);
+			view->SetFont(&f);
+			view->SetHighColor(make_color(129, 230, 217));
+			view->DrawString("I", BPoint(s * 0.35f, s * 0.78f));
+			break;
+		}
+		case VICON_MD_H1: {
+			BFont f(be_bold_font);
+			f.SetSize(s * 0.64f);
+			view->SetFont(&f);
+			view->SetHighColor(make_color(99, 179, 237));
+			view->DrawString("H1", BPoint(s * 0.12f, s * 0.75f));
+			break;
+		}
+		case VICON_MD_CODE: {
+			view->SetHighColor(make_color(104, 211, 145));
+			view->SetPenSize(1.8f);
+			view->StrokeLine(BPoint(mid - 2, m + 2), BPoint(m + 1, mid));
+			view->StrokeLine(BPoint(m + 1, mid), BPoint(mid - 2, r - 2));
+			view->StrokeLine(BPoint(mid + 2, m + 2), BPoint(r - 1, mid));
+			view->StrokeLine(BPoint(r - 1, mid), BPoint(mid + 2, r - 2));
+			break;
+		}
+		case VICON_MD_LIST: {
+			view->SetHighColor(make_color(183, 148, 244));
+			view->SetPenSize(1.7f);
+			for (int i = 0; i < 3; ++i) {
+				float y = m + 3 + i * (s * 0.26f);
+				view->FillEllipse(BPoint(m + 2, y), 1.8f, 1.8f);
+				view->StrokeLine(BPoint(m + 7, y), BPoint(r - 1, y));
+			}
+			break;
+		}
+		case VICON_MD_QUOTE: {
+			view->SetHighColor(make_color(246, 224, 94));
+			view->FillRect(BRect(m + 2, m + 2, m + 5, r - 2));
+			view->SetHighColor(ui_color(B_PANEL_TEXT_COLOR));
+			view->SetPenSize(1.5f);
+			view->StrokeLine(BPoint(m + 9, m + 4), BPoint(r - 2, m + 4));
+			view->StrokeLine(BPoint(m + 9, mid), BPoint(r - 4, mid));
+			view->StrokeLine(BPoint(m + 9, r - 4), BPoint(r - 2, r - 4));
+			break;
+		}
+		case VICON_QUIT: {
+			view->SetHighColor(make_color(245, 101, 101));
+			view->SetPenSize(1.8f);
+			view->StrokeArc(BPoint(mid, mid), s * 0.30f, s * 0.30f, 125.0f, 290.0f);
+			view->StrokeLine(BPoint(mid, m), BPoint(mid, mid));
+			break;
+		}
+		case VICON_INFO: {
+			view->SetHighColor(make_color(66, 153, 225));
+			view->FillEllipse(BPoint(mid, mid), s * 0.34f, s * 0.34f);
+			view->SetHighColor(make_color(255, 255, 255));
+			view->SetPenSize(1.7f);
+			view->StrokeLine(BPoint(mid, mid - 1), BPoint(mid, mid + 4));
+			view->FillEllipse(BPoint(mid, mid - 4), 1.2f, 1.2f);
+			break;
+		}
+	}
+
+	view->Sync();
+	bitmap->RemoveChild(view);
+	delete view;
+	bitmap->Unlock();
+	return bitmap;
+}
