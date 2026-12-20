@@ -7,7 +7,7 @@ COPYRIGHT="2026 Mieszko Kowalsky"
 LICENSE="MIT"
 REVISION="1"
 SOURCE_URI="https://github.com/mieszko-kowalsky/Tanka/archive/refs/tags/v$portVersion.tar.gz"
-CHECKSUM_SHA256="63ba0e0cd1ba402e4ff4f590c6b9d096bb750c4ace012a8630750a0a6f23ece6"
+CHECKSUM_SHA256="8385fa92285f5b0d766c8dd990e27ebd96c9a474d5a55504c34c6331a1f453e4"
 SOURCE_DIR="Tanka-$portVersion"
 
 ARCHITECTURES="all !x86_gcc2"
