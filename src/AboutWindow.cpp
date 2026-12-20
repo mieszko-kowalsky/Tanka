@@ -5,11 +5,15 @@
 #include <Application.h>
 #include <Bitmap.h>
 #include <Button.h>
+#include <Catalog.h>
 #include <File.h>
 #include <LayoutBuilder.h>
 #include <Roster.h>
 #include <StringView.h>
 #include <View.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "AboutWindow"
 
 class IconBannerView : public BView {
 public:
@@ -42,7 +46,7 @@ private:
 };
 
 AboutWindow::AboutWindow()
-	: BWindow(BRect(260, 220, 640, 410), "O programie Tanka",
+	: BWindow(BRect(260, 220, 640, 410), B_TRANSLATE("About Tanka"),
 		B_TITLED_WINDOW_LOOK, B_MODAL_APP_WINDOW_FEEL,
 		B_NOT_RESIZABLE | B_NOT_ZOOMABLE | B_AUTO_UPDATE_SIZE_LIMITS)
 {
@@ -69,16 +73,16 @@ AboutWindow::AboutWindow()
 	titleFont.SetSize(be_plain_font->Size() * 1.5f);
 	titleView->SetFont(&titleFont);
 
-	BStringView* verView = new BStringView("ver", "Wersja 0.6");
+	BStringView* verView = new BStringView("ver", B_TRANSLATE("Version 0.7"));
 	BFont verFont(be_bold_font);
 	verView->SetFont(&verFont);
 
 	BStringView* descView = new BStringView("desc",
-		"Natywny notatnik Markdown dla Haiku (SQLite FTS5)");
+		B_TRANSLATE("Native Markdown notebook for Haiku (SQLite FTS5)"));
 	BStringView* dbView = new BStringView("db",
-		"Baza: ~/config/settings/Tanka/tanka.db");
+		B_TRANSLATE("Database: ~/config/settings/Tanka/tanka.db"));
 
-	BButton* okBtn = new BButton("ok", "Zamknij", new BMessage(B_QUIT_REQUESTED));
+	BButton* okBtn = new BButton("ok", B_TRANSLATE("Close"), new BMessage(B_QUIT_REQUESTED));
 	okBtn->MakeDefault(true);
 
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 12)

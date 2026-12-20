@@ -8,8 +8,8 @@ class BTextControl;
 
 class NotebookDialog : public BWindow {
 public:
-	NotebookDialog(BMessenger target, uint32 what, const char* title = "Nowy notatnik",
-		const char* buttonLabel = "Utwórz", const char* initialText = "");
+	NotebookDialog(BMessenger target, uint32 what, const char* title = nullptr,
+		const char* buttonLabel = nullptr, const char* initialText = "");
 	void MessageReceived(BMessage* msg) override;
 
 private:

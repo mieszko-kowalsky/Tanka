@@ -13,6 +13,10 @@
 #include "VectorIcons.h"
 
 #include <Alert.h>
+#include <Catalog.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "TankaWindow"
 #include <FilePanel.h>
 #include <Path.h>
 #include <Application.h>
@@ -88,6 +92,9 @@ enum {
 	MSG_TOGGLE_LIST = 'tgls',
 	MSG_EDITOR_SETTINGS = 'edst',
 	MSG_APPLY_EDITOR_SETTINGS = 'apes',
+	MSG_LANG_AUTO = 'lnat',
+	MSG_LANG_PL = 'lnpl',
+	MSG_LANG_EN = 'lnen',
 	MSG_ABOUT = 'abou'
 };
 
@@ -163,62 +170,78 @@ BMenuBar* TankaWindow::BuildMenuBar()
 {
 	BMenuBar* menuBar = new BMenuBar("menubar");
 
-	BMenu* fileMenu = new BMenu("Plik");
-	fileMenu->AddItem(new IconMenuItem("Nowa notatka", new BMessage(MSG_NEW_NOTE),
+	BMenu* fileMenu = new BMenu(B_TRANSLATE("File"));
+	fileMenu->AddItem(new IconMenuItem(B_TRANSLATE("New note"), new BMessage(MSG_NEW_NOTE),
 		VectorIcons::Create(VICON_NEW_NOTE, 16), 'N'));
-	fileMenu->AddItem(new IconMenuItem("Nowy notatnik…", new BMessage(MSG_NEW_NOTEBOOK),
+	fileMenu->AddItem(new IconMenuItem(B_TRANSLATE("New notebook…"), new BMessage(MSG_NEW_NOTEBOOK),
 		VectorIcons::Create(VICON_NEW_NOTEBOOK, 16), 'B'));
 	fileMenu->AddSeparatorItem();
-	fileMenu->AddItem(new IconMenuItem("Usuń notatkę", new BMessage(MSG_DEL_NOTE),
+	fileMenu->AddItem(new IconMenuItem(B_TRANSLATE("Delete note"), new BMessage(MSG_DEL_NOTE),
 		VectorIcons::Create(VICON_DELETE, 16), 'D'));
-	fileMenu->AddItem(new IconMenuItem("Zmień nazwę notatnika…", new BMessage(MSG_RENAME_NOTEBOOK),
+	fileMenu->AddItem(new IconMenuItem(B_TRANSLATE("Rename notebook…"), new BMessage(MSG_RENAME_NOTEBOOK),
 		VectorIcons::Create(VICON_NEW_NOTEBOOK, 16), 'R'));
-	fileMenu->AddItem(new IconMenuItem("Eksportuj notatnik do .md…", new BMessage(MSG_EXPORT_NOTEBOOK),
+	fileMenu->AddItem(new IconMenuItem(B_TRANSLATE("Export notebook to .md…"), new BMessage(MSG_EXPORT_NOTEBOOK),
 		VectorIcons::Create(VICON_EXPORT, 16), 'E'));
-	fileMenu->AddItem(new IconMenuItem("Eksportuj archiwum (.tka)…", new BMessage(MSG_EXPORT_TKA),
+	fileMenu->AddItem(new IconMenuItem(B_TRANSLATE("Export archive (.tka)…"), new BMessage(MSG_EXPORT_TKA),
 		VectorIcons::Create(VICON_EXPORT, 16), 'S'));
-	fileMenu->AddItem(new IconMenuItem("Importuj archiwum (.tka)…", new BMessage(MSG_IMPORT_TKA),
+	fileMenu->AddItem(new IconMenuItem(B_TRANSLATE("Import archive (.tka)…"), new BMessage(MSG_IMPORT_TKA),
 		VectorIcons::Create(VICON_IMPORT, 16), 'O'));
-	fileMenu->AddItem(new IconMenuItem("Usuń notatnik", new BMessage(MSG_DEL_NOTEBOOK),
+	fileMenu->AddItem(new IconMenuItem(B_TRANSLATE("Delete notebook"), new BMessage(MSG_DEL_NOTEBOOK),
 		VectorIcons::Create(VICON_DELETE, 16)));
 	fileMenu->AddSeparatorItem();
-	fileMenu->AddItem(new IconMenuItem("Zakończ", new BMessage(B_QUIT_REQUESTED),
+	fileMenu->AddItem(new IconMenuItem(B_TRANSLATE("Quit"), new BMessage(B_QUIT_REQUESTED),
 		VectorIcons::Create(VICON_QUIT, 16), 'Q'));
 	menuBar->AddItem(fileMenu);
 
-	BMenu* editMenu = new BMenu("Edycja");
-	fUndoMenuItem = new IconMenuItem("Cofnij", new BMessage(MSG_UNDO),
+	BMenu* editMenu = new BMenu(B_TRANSLATE("Edit"));
+	fUndoMenuItem = new IconMenuItem(B_TRANSLATE("Undo"), new BMessage(MSG_UNDO),
 		VectorIcons::Create(VICON_UNDO, 16), 'Z');
-	fRedoMenuItem = new IconMenuItem("Ponów", new BMessage(MSG_REDO),
+	fRedoMenuItem = new IconMenuItem(B_TRANSLATE("Redo"), new BMessage(MSG_REDO),
 		VectorIcons::Create(VICON_REDO, 16), 'Z', B_SHIFT_KEY);
 	editMenu->AddItem(fUndoMenuItem);
 	editMenu->AddItem(fRedoMenuItem);
 	editMenu->AddSeparatorItem();
-	editMenu->AddItem(new IconMenuItem("Szukaj w notatkach", new BMessage(MSG_FOCUS_SEARCH),
+	editMenu->AddItem(new IconMenuItem(B_TRANSLATE("Search notes"), new BMessage(MSG_FOCUS_SEARCH),
 		VectorIcons::Create(VICON_SEARCH, 16), 'F'));
-	editMenu->AddItem(new IconMenuItem("Wyczyść wyszukiwanie", new BMessage(MSG_CLEAR_SEARCH),
+	editMenu->AddItem(new IconMenuItem(B_TRANSLATE("Clear search"), new BMessage(MSG_CLEAR_SEARCH),
 		VectorIcons::Create(VICON_CLEAR, 16)));
 	editMenu->AddSeparatorItem();
-	editMenu->AddItem(new IconMenuItem("Ustawienia edytora…", new BMessage(MSG_EDITOR_SETTINGS),
+	editMenu->AddItem(new IconMenuItem(B_TRANSLATE("Editor settings…"), new BMessage(MSG_EDITOR_SETTINGS),
 		VectorIcons::Create(VICON_SETTINGS, 16), ','));
 	menuBar->AddItem(editMenu);
 
-	BMenu* viewMenu = new BMenu("Widok");
-	viewMenu->AddItem(new IconMenuItem("Edytor + Podgląd", new BMessage(MSG_VIEW_SPLIT),
+	BMenu* viewMenu = new BMenu(B_TRANSLATE("View"));
+	viewMenu->AddItem(new IconMenuItem(B_TRANSLATE("Editor + Preview"), new BMessage(MSG_VIEW_SPLIT),
 		VectorIcons::Create(VICON_SPLIT_VIEW, 16), '1'));
-	viewMenu->AddItem(new IconMenuItem("Tylko edytor", new BMessage(MSG_VIEW_EDITOR),
+	viewMenu->AddItem(new IconMenuItem(B_TRANSLATE("Editor only"), new BMessage(MSG_VIEW_EDITOR),
 		VectorIcons::Create(VICON_EDITOR_VIEW, 16), '2'));
-	viewMenu->AddItem(new IconMenuItem("Tylko podgląd", new BMessage(MSG_VIEW_PREVIEW),
+	viewMenu->AddItem(new IconMenuItem(B_TRANSLATE("Preview only"), new BMessage(MSG_VIEW_PREVIEW),
 		VectorIcons::Create(VICON_PREVIEW_VIEW, 16), '3'));
 	viewMenu->AddSeparatorItem();
-	viewMenu->AddItem(new IconMenuItem("Pokaż/ukryj notatniki", new BMessage(MSG_TOGGLE_NB),
+	viewMenu->AddItem(new IconMenuItem(B_TRANSLATE("Toggle notebooks panel"), new BMessage(MSG_TOGGLE_NB),
 		VectorIcons::Create(VICON_PANEL_NOTEBOOKS, 16), '['));
-	viewMenu->AddItem(new IconMenuItem("Pokaż/ukryj listę notatek", new BMessage(MSG_TOGGLE_LIST),
+	viewMenu->AddItem(new IconMenuItem(B_TRANSLATE("Toggle notes list"), new BMessage(MSG_TOGGLE_LIST),
 		VectorIcons::Create(VICON_PANEL_NOTES, 16), ']'));
+	viewMenu->AddSeparatorItem();
+	BMenu* langMenu = new BMenu(B_TRANSLATE("Language"));
+	langMenu->SetRadioMode(true);
+	BMenuItem* langAuto = new IconMenuItem(B_TRANSLATE("System default"),
+		new BMessage(MSG_LANG_AUTO), VectorIcons::Create(VICON_LANG, 16));
+	BMenuItem* langPl = new IconMenuItem("Polski",
+		new BMessage(MSG_LANG_PL), VectorIcons::Create(VICON_FLAG_PL, 16));
+	BMenuItem* langEn = new IconMenuItem("English",
+		new BMessage(MSG_LANG_EN), VectorIcons::Create(VICON_FLAG_EN, 16));
+	if (fSettings.language == "pl") langPl->SetMarked(true);
+	else if (fSettings.language == "en") langEn->SetMarked(true);
+	else langAuto->SetMarked(true);
+	langMenu->AddItem(langAuto);
+	langMenu->AddItem(langPl);
+	langMenu->AddItem(langEn);
+	viewMenu->AddItem(new IconMenuItem(langMenu, VectorIcons::Create(VICON_LANG, 16)));
 	menuBar->AddItem(viewMenu);
 
-	BMenu* helpMenu = new BMenu("Pomoc");
-	helpMenu->AddItem(new IconMenuItem("O programie Tanka…", new BMessage(MSG_ABOUT),
+	BMenu* helpMenu = new BMenu(B_TRANSLATE("Help"));
+	helpMenu->AddItem(new IconMenuItem(B_TRANSLATE("About Tanka…"), new BMessage(MSG_ABOUT),
 		VectorIcons::Create(VICON_INFO, 16)));
 	menuBar->AddItem(helpMenu);
 
@@ -230,24 +253,24 @@ BPrivate::BToolBar* TankaWindow::BuildToolBar()
 	BPrivate::BToolBar* toolBar = new BPrivate::BToolBar(B_HORIZONTAL);
 
 	toolBar->AddAction(MSG_NEW_NOTE, this, VectorIcons::Create(VICON_NEW_NOTE, 32),
-		"Nowa notatka (Alt+N)", "Nowa notatka");
+		B_TRANSLATE("New note (Alt+N)"), B_TRANSLATE("New note"));
 	toolBar->AddAction(MSG_NEW_NOTEBOOK, this, VectorIcons::Create(VICON_NEW_NOTEBOOK, 32),
-		"Nowy notatnik (Alt+B)", "Notatnik");
+		B_TRANSLATE("New notebook (Alt+B)"), B_TRANSLATE("Notebook"));
 	toolBar->AddAction(MSG_DEL_NOTE, this, VectorIcons::Create(VICON_DELETE, 32),
-		"Usuń notatkę (Alt+D)", "Usuń");
+		B_TRANSLATE("Delete note (Alt+D)"), B_TRANSLATE("Delete"));
 	toolBar->AddSeparator();
 	toolBar->AddAction(MSG_FOCUS_SEARCH, this, VectorIcons::Create(VICON_SEARCH, 32),
-		"Szukaj (Alt+F)", "Szukaj");
+		B_TRANSLATE("Search (Alt+F)"), B_TRANSLATE("Search"));
 	toolBar->AddSeparator();
 	toolBar->AddAction(MSG_TOGGLE_NB, this, VectorIcons::Create(VICON_PANEL_NOTEBOOKS, 32),
-		"Pokaż/ukryj panel notatników (Alt+[)", "Notatniki");
+		B_TRANSLATE("Toggle notebooks panel (Alt+[)"), B_TRANSLATE("Notebooks"));
 	toolBar->AddAction(MSG_TOGGLE_LIST, this, VectorIcons::Create(VICON_PANEL_NOTES, 32),
-		"Pokaż/ukryj panel wyszukiwania i listy (Alt+])", "Lista");
+		B_TRANSLATE("Toggle search and list panel (Alt+])"), B_TRANSLATE("List"));
 	toolBar->AddAction(MSG_CYCLE_VIEW, this, VectorIcons::Create(VICON_SPLIT_VIEW, 32),
-		"Przełącz widok edytora: Podzielony / Edytor / Podgląd (Alt+1/2/3)", "Widok");
+		B_TRANSLATE("Switch view: Split / Editor / Preview (Alt+1/2/3)"), B_TRANSLATE("View"));
 	toolBar->AddSeparator();
 	toolBar->AddAction(MSG_EDITOR_SETTINGS, this, VectorIcons::Create(VICON_SETTINGS, 32),
-		"Ustawienia czcionki i tła edytora (Alt+,)", "Edytor");
+		B_TRANSLATE("Editor font and background settings (Alt+,)"), B_TRANSLATE("Editor"));
 	toolBar->AddGlue();
 
 	return toolBar;
@@ -258,49 +281,49 @@ BPrivate::BToolBar* TankaWindow::BuildFormatBar()
 	BPrivate::BToolBar* formatBar = new BPrivate::BToolBar(B_HORIZONTAL);
 
 	formatBar->AddAction(MSG_UNDO, this, VectorIcons::Create(VICON_UNDO, 20),
-		"Cofnij (Alt+Z)");
+		B_TRANSLATE("Undo (Alt+Z)"));
 	formatBar->AddAction(MSG_REDO, this, VectorIcons::Create(VICON_REDO, 20),
-		"Ponów (Alt+Shift+Z)");
+		B_TRANSLATE("Redo (Alt+Shift+Z)"));
 	formatBar->AddSeparator();
 
 	formatBar->AddAction(MSG_MD_BOLD, this, VectorIcons::Create(VICON_MD_BOLD, 20),
-		"Pogrubienie (**tekst**)");
+		B_TRANSLATE("Bold (**text**)"));
 	formatBar->AddAction(MSG_MD_ITALIC, this, VectorIcons::Create(VICON_MD_ITALIC, 20),
-		"Kursywa (*tekst*)");
+		B_TRANSLATE("Italic (*text*)"));
 	formatBar->AddAction(MSG_MD_STRIKE, this, VectorIcons::Create(VICON_MD_STRIKE, 20),
-		"Przekreślenie (~~tekst~~)");
+		B_TRANSLATE("Strikethrough (~~text~~)"));
 	formatBar->AddAction(MSG_MD_HIGHLIGHT, this, VectorIcons::Create(VICON_MD_HIGHLIGHT, 20),
-		"Wyróżnienie (==tekst==)");
+		B_TRANSLATE("Highlight (==text==)"));
 	formatBar->AddSeparator();
 	formatBar->AddAction(MSG_MD_H1, this, VectorIcons::Create(VICON_MD_H1, 20),
-		"Nagłówek 1 (# Tytuł)");
+		B_TRANSLATE("Heading 1 (# Title)"));
 	formatBar->AddAction(MSG_MD_H2, this, VectorIcons::Create(VICON_MD_H2, 20),
-		"Nagłówek 2 (## Podtytuł)");
+		B_TRANSLATE("Heading 2 (## Subtitle)"));
 	formatBar->AddAction(MSG_MD_H3, this, VectorIcons::Create(VICON_MD_H3, 20),
-		"Nagłówek 3 (### Sekcja)");
+		B_TRANSLATE("Heading 3 (### Section)"));
 	formatBar->AddSeparator();
 	formatBar->AddAction(MSG_MD_CODEBLOCK, this, VectorIcons::Create(VICON_MD_CODEBLOCK, 20),
-		"Blok kodu (``` ... ```)");
+		B_TRANSLATE("Code block (``` ... ```)"));
 	formatBar->AddAction(MSG_MD_CODE, this, VectorIcons::Create(VICON_MD_CODE, 20),
-		"Kod w linii (`kod`)");
+		B_TRANSLATE("Inline code (`code`)"));
 	formatBar->AddSeparator();
 	formatBar->AddAction(MSG_MD_LIST, this, VectorIcons::Create(VICON_MD_LIST, 20),
-		"Lista punktowana (- punkt)");
+		B_TRANSLATE("Bulleted list (- item)"));
 	formatBar->AddAction(MSG_MD_NUMLIST, this, VectorIcons::Create(VICON_MD_NUMLIST, 20),
-		"Lista numerowana (1. punkt)");
+		B_TRANSLATE("Numbered list (1. item)"));
 	formatBar->AddAction(MSG_MD_TASK, this, VectorIcons::Create(VICON_MD_TASK, 20),
-		"Lista zadań (- [ ] zadanie)");
+		B_TRANSLATE("Task list (- [ ] task)"));
 	formatBar->AddAction(MSG_MD_QUOTE, this, VectorIcons::Create(VICON_MD_QUOTE, 20),
-		"Cytat (> tekst)");
+		B_TRANSLATE("Blockquote (> text)"));
 	formatBar->AddSeparator();
 	formatBar->AddAction(MSG_MD_TABLE, this, VectorIcons::Create(VICON_MD_TABLE, 20),
-		"Wstaw tabelę Markdown");
+		B_TRANSLATE("Insert Markdown table"));
 	formatBar->AddAction(MSG_MD_LINK, this, VectorIcons::Create(VICON_MD_LINK, 20),
-		"Link ([opis](https://...))");
+		B_TRANSLATE("Link ([label](https://...))"));
 	formatBar->AddAction(MSG_MD_IMAGE, this, VectorIcons::Create(VICON_MD_IMAGE, 20),
-		"Wstaw obrazek (![opis](ścieżka))");
+		B_TRANSLATE("Insert image (![alt](path))"));
 	formatBar->AddAction(MSG_MD_HR, this, VectorIcons::Create(VICON_MD_HR, 20),
-		"Linia oddzielająca (---)");
+		B_TRANSLATE("Horizontal rule (---)"));
 	formatBar->AddGlue();
 
 	return formatBar;
@@ -312,7 +335,7 @@ void TankaWindow::BuildLayout()
 	fToolBar = BuildToolBar();
 
 	// Kolumna 1: Notatniki (szersza, min 185 px)
-	BStringView* nbHeader = new BStringView("nb_hdr", "  NOTATNIKI");
+	BStringView* nbHeader = new BStringView("nb_hdr", B_TRANSLATE("  NOTEBOOKS"));
 	BFont hdrFont(be_bold_font);
 	hdrFont.SetSize(hdrFont.Size() * 0.88f);
 	nbHeader->SetFont(&hdrFont);
@@ -324,7 +347,7 @@ void TankaWindow::BuildLayout()
 	nbScroll->SetExplicitMinSize(BSize(155, 100));
 
 	// Kolumna 2: Wyszukiwarka i karty notatek
-	fSearchBox = new BTextControl("search", "Szukaj:", "", new BMessage(MSG_SEARCH));
+	fSearchBox = new BTextControl("search", B_TRANSLATE("Search:"), "", new BMessage(MSG_SEARCH));
 	fSearchBox->SetModificationMessage(new BMessage(MSG_SEARCH));
 
 	fNotesList = new BListView("notes_list", B_SINGLE_SELECTION_LIST, B_WILL_DRAW | B_NAVIGABLE | B_FRAME_EVENTS | B_FULL_UPDATE_ON_RESIZE);
@@ -510,14 +533,14 @@ void TankaWindow::MessageReceived(BMessage* msg)
 			int64_t targetNb = fCurrentNotebookId;
 			if (targetNb <= 0) {
 				auto nbs = fDb.GetNotebooks();
-				targetNb = nbs.empty() ? fDb.CreateNotebook("Ogólne") : nbs[0].id;
+				targetNb = nbs.empty() ? fDb.CreateNotebook(B_TRANSLATE("General")) : nbs[0].id;
 				if (nbs.empty()) ReloadNotebooks(0);
 			}
-			fDb.CreateNote(targetNb, "Nowa notatka",
-				"Wpisz treść w **Markdown** (*kursywa*, `kod`):\n\n"
-				"- Pierwszy punkt\n"
-				"- Drugi punkt\n\n"
-				"> Cytat lub ważna uwaga\n");
+			fDb.CreateNote(targetNb, B_TRANSLATE("New note"),
+				B_TRANSLATE("Write your note in **Markdown** (*italic*, `code`):\n\n"
+				"- First item\n"
+				"- Second item\n\n"
+				"> Quote or important note\n"));
 			ReloadNotes(fSearchBox->Text());
 			if (fNotesList->CountItems() > 0)
 				fNotesList->Select(0);
@@ -541,7 +564,7 @@ void TankaWindow::MessageReceived(BMessage* msg)
 		}
 		case MSG_RENAME_NOTEBOOK: {
 			if (fCurrentNotebookId <= 0) {
-				(new BAlert("Info", "Wybierz konkretny notatnik, aby zmienić jego nazwę.", "OK"))->Go();
+				(new BAlert(B_TRANSLATE("Info"), B_TRANSLATE("Select a specific notebook to rename it."), B_TRANSLATE("OK")))->Go();
 				break;
 			}
 			int32 idx = fNotebooksList->CurrentSelection();
@@ -551,7 +574,7 @@ void TankaWindow::MessageReceived(BMessage* msg)
 				if (item != nullptr) currentName = item->Name();
 			}
 			(new NotebookDialog(BMessenger(this), MSG_UPDATE_NOTEBOOK,
-				"Zmień nazwę notatnika", "Zapisz", currentName))->Show();
+				B_TRANSLATE("Rename notebook"), B_TRANSLATE("Save"), currentName))->Show();
 			break;
 		}
 		case MSG_UPDATE_NOTEBOOK: {
@@ -568,8 +591,8 @@ void TankaWindow::MessageReceived(BMessage* msg)
 				fExportPanel = new BFilePanel(B_OPEN_PANEL, new BMessenger(this),
 					nullptr, B_DIRECTORY_NODE, false,
 					new BMessage(MSG_EXPORT_DIR_SELECTED), nullptr, true, true);
-				fExportPanel->Window()->SetTitle("Wybierz folder eksportu plików .md");
-				fExportPanel->SetButtonLabel(B_DEFAULT_BUTTON, "Eksportuj tutaj");
+				fExportPanel->Window()->SetTitle(B_TRANSLATE("Select folder to export .md files"));
+				fExportPanel->SetButtonLabel(B_DEFAULT_BUTTON, B_TRANSLATE("Export here"));
 			}
 			fExportPanel->Show();
 			break;
@@ -579,8 +602,8 @@ void TankaWindow::MessageReceived(BMessage* msg)
 			if (msg->FindRef("refs", &dirRef) == B_OK) {
 				int32 count = ExportManager::ExportNotebookToDir(fDb, fCurrentNotebookId, dirRef);
 				BString info;
-				info.SetToFormat("Wyeksportowano notatek do formatu Markdown (.md): %d", (int)count);
-				(new BAlert("Eksport zakończony", info.String(), "OK"))->Go();
+				info.SetToFormat(B_TRANSLATE("Exported notes to Markdown (.md): %d"), (int)count);
+				(new BAlert(B_TRANSLATE("Export complete"), info.String(), B_TRANSLATE("OK")))->Go();
 			}
 			break;
 		}
@@ -589,7 +612,7 @@ void TankaWindow::MessageReceived(BMessage* msg)
 			if (fTkaSavePanel == nullptr) {
 				fTkaSavePanel = new BFilePanel(B_SAVE_PANEL, new BMessenger(this),
 					nullptr, 0, false, new BMessage(MSG_EXPORT_TKA_DONE));
-				fTkaSavePanel->Window()->SetTitle("Zapisz archiwum notatek (.tka)");
+				fTkaSavePanel->Window()->SetTitle(B_TRANSLATE("Save notes archive (.tka)"));
 				fTkaSavePanel->SetSaveText("kopia.tka");
 			}
 			fTkaSavePanel->Show();
@@ -602,10 +625,10 @@ void TankaWindow::MessageReceived(BMessage* msg)
 				int32 count = ExportManager::ExportToTankaFile(fDb, fCurrentNotebookId, dirRef, name);
 				BString info;
 				if (count >= 0)
-					info.SetToFormat("Zapisano notatek w archiwum .tka: %d", (int)count);
+					info.SetToFormat(B_TRANSLATE("Saved notes to .tka archive: %d"), (int)count);
 				else
-					info = "Błąd podczas zapisywania pliku .tka.";
-				(new BAlert("Eksport .tka", info.String(), "OK"))->Go();
+					info = B_TRANSLATE("Error while saving .tka file.");
+				(new BAlert(B_TRANSLATE("Export .tka"), info.String(), B_TRANSLATE("OK")))->Go();
 			}
 			break;
 		}
@@ -615,7 +638,7 @@ void TankaWindow::MessageReceived(BMessage* msg)
 				fTkaOpenPanel = new BFilePanel(B_OPEN_PANEL, new BMessenger(this),
 					nullptr, B_FILE_NODE, false, new BMessage(MSG_IMPORT_TKA_DONE),
 					new TkaRefFilter());
-				fTkaOpenPanel->Window()->SetTitle("Wybierz plik archiwum .tka do importu");
+				fTkaOpenPanel->Window()->SetTitle(B_TRANSLATE("Select .tka archive file to import"));
 			}
 			fTkaOpenPanel->Show();
 			break;
@@ -628,22 +651,22 @@ void TankaWindow::MessageReceived(BMessage* msg)
 				if (count >= 0) {
 					ReloadNotebooks(fCurrentNotebookId);
 					ReloadNotes(fSearchBox->Text());
-					info.SetToFormat("Zaimportowano notatek z archiwum .tka: %d", (int)count);
+					info.SetToFormat(B_TRANSLATE("Imported notes from .tka archive: %d"), (int)count);
 				} else {
-					info = "Nieprawidłowy lub uszkodzony plik .tka.";
+					info = B_TRANSLATE("Invalid or corrupted .tka file.");
 				}
-				(new BAlert("Import .tka", info.String(), "OK"))->Go();
+				(new BAlert(B_TRANSLATE("Import .tka"), info.String(), B_TRANSLATE("OK")))->Go();
 			}
 			break;
 		}
 		case MSG_DEL_NOTEBOOK: {
 			if (fCurrentNotebookId <= 0) {
-				(new BAlert("Info", "Wybierz konkretny notatnik do usunięcia.", "OK"))->Go();
+				(new BAlert(B_TRANSLATE("Info"), B_TRANSLATE("Select a specific notebook to delete."), B_TRANSLATE("OK")))->Go();
 				break;
 			}
-			BAlert* confirm = new BAlert("Usuwanie notatnika",
-				"Czy na pewno chcesz usunąć ten notatnik wraz ze wszystkimi jego notatkami?",
-				"Anuluj", "Usuń wszystko", nullptr, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+			BAlert* confirm = new BAlert(B_TRANSLATE("Delete notebook"),
+				B_TRANSLATE("Are you sure you want to delete this notebook along with all its notes?"),
+				B_TRANSLATE("Cancel"), B_TRANSLATE("Delete all"), nullptr, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
 			if (confirm->Go() != 1)
 				break;
 
@@ -703,7 +726,7 @@ void TankaWindow::MessageReceived(BMessage* msg)
 					auto* item = dynamic_cast<NoteItem*>(fNotesList->ItemAt(index));
 					if (item != nullptr) {
 						const char* title = fTitleEdit->Text();
-						item->SetTitle((title && title[0]) ? title : "(Bez tytułu)");
+						item->SetTitle((title && title[0]) ? title : B_TRANSLATE("(Untitled)"));
 						item->SetSnippet(fBodyEdit->Text());
 						fNotesList->InvalidateItem(index);
 					}
@@ -744,7 +767,7 @@ void TankaWindow::MessageReceived(BMessage* msg)
 			if (fImageOpenPanel == nullptr) {
 				fImageOpenPanel = new BFilePanel(B_OPEN_PANEL, new BMessenger(this),
 					nullptr, B_FILE_NODE, false, new BMessage(MSG_MD_IMAGE_SELECTED));
-				fImageOpenPanel->Window()->SetTitle("Wybierz plik obrazu");
+				fImageOpenPanel->Window()->SetTitle(B_TRANSLATE("Select image file"));
 			}
 			fImageOpenPanel->Show();
 			break;
@@ -823,6 +846,18 @@ void TankaWindow::MessageReceived(BMessage* msg)
 			SettingsManager::Save(fSettings);
 			break;
 		}
+		case MSG_LANG_AUTO:
+		case MSG_LANG_PL:
+		case MSG_LANG_EN: {
+			if (msg->what == MSG_LANG_PL) fSettings.language = "pl";
+			else if (msg->what == MSG_LANG_EN) fSettings.language = "en";
+			else fSettings.language = "auto";
+			SettingsManager::Save(fSettings);
+			(new BAlert(B_TRANSLATE("Language"),
+				B_TRANSLATE("Language preference saved. Please restart Tanka to apply the new language."),
+				B_TRANSLATE("OK")))->Go();
+			break;
+		}
 		case MSG_ABOUT: {
 			(new AboutWindow())->Show();
 			break;
@@ -837,9 +872,9 @@ void TankaWindow::DeleteCurrentNote()
 	if (fCurrentNoteId < 0)
 		return;
 
-	BAlert* confirm = new BAlert("Potwierdzenie",
-		"Czy na pewno chcesz usunąć zaznaczoną notatkę?",
-		"Anuluj", "Usuń", nullptr, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+	BAlert* confirm = new BAlert(B_TRANSLATE("Confirmation"),
+		B_TRANSLATE("Are you sure you want to delete the selected note?"),
+		B_TRANSLATE("Cancel"), B_TRANSLATE("Delete"), nullptr, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
 
 	if (confirm->Go() != 1)
 		return;
@@ -862,7 +897,7 @@ void TankaWindow::ReloadNotebooks(int64_t selectId)
 	for (int32 i = fNotebooksList->CountItems() - 1; i >= 0; --i)
 		delete fNotebooksList->RemoveItem(i);
 
-	fNotebooksList->AddItem(new NotebookItem(0, "Wszystkie notatki"));
+	fNotebooksList->AddItem(new NotebookItem(0, B_TRANSLATE("All notes")));
 	auto notebooks = fDb.GetNotebooks();
 	int32 selectIndex = 0;
 

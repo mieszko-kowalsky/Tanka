@@ -1,8 +1,12 @@
 #include "NotebookDialog.h"
 
 #include <Button.h>
+#include <Catalog.h>
 #include <LayoutBuilder.h>
 #include <TextControl.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "NotebookDialog"
 
 enum {
 	MSG_OK = 'nbok',
@@ -11,15 +15,16 @@ enum {
 
 NotebookDialog::NotebookDialog(BMessenger target, uint32 what, const char* title,
 	const char* buttonLabel, const char* initialText)
-	: BWindow(BRect(250, 250, 560, 355), title,
+	: BWindow(BRect(250, 250, 560, 355), title ? title : B_TRANSLATE("New notebook"),
 		B_MODAL_WINDOW_LOOK, B_MODAL_APP_WINDOW_FEEL,
 		B_NOT_RESIZABLE | B_AUTO_UPDATE_SIZE_LIMITS),
 	  fTarget(target),
 	  fWhat(what)
 {
-	fNameInput = new BTextControl("nb_name", "Nazwa notatnika:", initialText ? initialText : "", new BMessage(MSG_OK));
-	BButton* cancelBtn = new BButton("cancel", "Anuluj", new BMessage(MSG_CANCEL));
-	BButton* okBtn = new BButton("ok", buttonLabel, new BMessage(MSG_OK));
+	fNameInput = new BTextControl("nb_name", B_TRANSLATE("Notebook name:"),
+		initialText ? initialText : "", new BMessage(MSG_OK));
+	BButton* cancelBtn = new BButton("cancel", B_TRANSLATE("Cancel"), new BMessage(MSG_CANCEL));
+	BButton* okBtn = new BButton("ok", buttonLabel ? buttonLabel : B_TRANSLATE("Create"), new BMessage(MSG_OK));
 	okBtn->MakeDefault(true);
 
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 10)

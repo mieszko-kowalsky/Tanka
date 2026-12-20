@@ -73,6 +73,10 @@ void SettingsManager::Load(AppSettings& settings)
 	bool lineNums = true;
 	if (msg.FindBool("ed_line_numbers", &lineNums) == B_OK)
 		settings.showLineNumbers = lineNums;
+
+	const char* lang = nullptr;
+	if (msg.FindString("language", &lang) == B_OK && lang != nullptr)
+		settings.language = lang;
 }
 
 void SettingsManager::Save(const AppSettings& settings)
@@ -94,6 +98,7 @@ void SettingsManager::Save(const AppSettings& settings)
 	msg.AddBool("ed_use_bg", settings.useCustomEditorBg);
 	msg.AddColor("ed_bg_color", settings.editorBgColor);
 	msg.AddBool("ed_line_numbers", settings.showLineNumbers);
+	msg.AddString("language", settings.language.c_str());
 
 	BFile file(path.Path(), B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
 	if (file.InitCheck() == B_OK)

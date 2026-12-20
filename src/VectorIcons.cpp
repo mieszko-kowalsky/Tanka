@@ -385,6 +385,50 @@ BBitmap* VectorIcons::Create(VectorIconType type, float size)
 			view->StrokeLine(BPoint(m + 5, r - 5), BPoint(m + 2.5f, r - 2.5f));
 			break;
 		}
+		case VICON_LANG: {
+			float rad = s * 0.36f;
+			BPoint c(mid, mid);
+			view->SetHighColor(make_color(49, 130, 206));
+			view->FillEllipse(c, rad, rad);
+			view->SetHighColor(make_color(104, 211, 145));
+			view->FillEllipse(BPoint(mid - 1.5f, mid - 1.0f), rad * 0.45f, rad * 0.55f);
+			view->SetHighColor(make_color(190, 227, 248));
+			view->SetPenSize(1.1f);
+			view->StrokeEllipse(c, rad, rad);
+			view->StrokeEllipse(c, rad * 0.45f, rad);
+			view->StrokeLine(BPoint(c.x - rad, c.y), BPoint(c.x + rad, c.y));
+			break;
+		}
+		case VICON_FLAG_PL: {
+			BRect flag(m, m + 2, r, r - 2);
+			view->SetHighColor(make_color(250, 250, 250));
+			view->FillRect(BRect(flag.left, flag.top, flag.right, mid));
+			view->SetHighColor(make_color(220, 38, 38));
+			view->FillRect(BRect(flag.left, mid, flag.right, flag.bottom));
+			view->SetHighColor(make_color(160, 174, 192));
+			view->SetPenSize(1.0f);
+			view->StrokeRect(flag);
+			break;
+		}
+		case VICON_FLAG_EN: {
+			BRect flag(m, m + 2, r, r - 2);
+			view->SetHighColor(make_color(30, 58, 138));
+			view->FillRect(flag);
+			// Białe pasy krzyża
+			view->SetHighColor(make_color(255, 255, 255));
+			view->SetPenSize(2.6f);
+			view->StrokeLine(BPoint(flag.left, mid), BPoint(flag.right, mid));
+			view->StrokeLine(BPoint(mid, flag.top), BPoint(mid, flag.bottom));
+			// Czerwony krzyż św. Jerzego
+			view->SetHighColor(make_color(220, 38, 38));
+			view->SetPenSize(1.5f);
+			view->StrokeLine(BPoint(flag.left, mid), BPoint(flag.right, mid));
+			view->StrokeLine(BPoint(mid, flag.top), BPoint(mid, flag.bottom));
+			view->SetHighColor(make_color(160, 174, 192));
+			view->SetPenSize(1.0f);
+			view->StrokeRect(flag);
+			break;
+		}
 		case VICON_INFO: {
 			view->SetHighColor(make_color(66, 153, 225));
 			view->FillEllipse(BPoint(mid, mid), s * 0.34f, s * 0.34f);

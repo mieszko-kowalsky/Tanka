@@ -1,7 +1,11 @@
 #include "NoteItem.h"
 #include "NotebookColors.h"
 
+#include <Catalog.h>
 #include <Font.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "NoteItem"
 #include <InterfaceDefs.h>
 #include <View.h>
 
@@ -74,7 +78,7 @@ void NoteItem::DrawItem(BView* owner, BRect frame, bool complete)
 	font_height fh;
 	titleFont.GetHeight(&fh);
 
-	BString truncatedTitle(fTitle.empty() ? "(Bez tytułu)" : fTitle.c_str());
+	BString truncatedTitle(fTitle.empty() ? B_TRANSLATE("(Untitled)") : fTitle.c_str());
 	titleFont.TruncateString(&truncatedTitle, B_TRUNCATE_END, card.Width() - 22.0f);
 
 	owner->SetFont(&titleFont);

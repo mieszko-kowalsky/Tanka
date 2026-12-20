@@ -20,6 +20,7 @@ struct AppSettings {
 	bool useCustomEditorBg;
 	rgb_color editorBgColor;
 	bool showLineNumbers;
+	std::string language;
 
 	AppSettings()
 		: windowFrame(50, 50, 1380, 840),
@@ -33,7 +34,8 @@ struct AppSettings {
 		  editorFontSize(13.0f),
 		  useCustomEditorBg(false),
 		  editorBgColor(ui_color(B_DOCUMENT_BACKGROUND_COLOR)),
-		  showLineNumbers(true)
+		  showLineNumbers(true),
+		  language("auto")
 	{
 	}
 };

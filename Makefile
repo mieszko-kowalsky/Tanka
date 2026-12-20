@@ -21,9 +21,10 @@ SRCS = \
 	src/LineNumberView.cpp \
 	src/TankaWindow.cpp
 
-RDEFS = src/Tanka.rdef src/Tanka.rdef
+RDEFS = src/Tanka.rdef
+LOCALES = pl src/Tanka.rdef
 
-LIBS = be tracker shared sqlite3 stdc++
+LIBS = be tracker shared sqlite3 localestub stdc++
 
 SYSTEM_INCLUDE_PATHS = /boot/system/develop/headers/private/shared
 LOCAL_INCLUDE_PATHS = src

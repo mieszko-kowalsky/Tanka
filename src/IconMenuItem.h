@@ -4,11 +4,13 @@
 #include <MenuItem.h>
 
 class BBitmap;
+class BMenu;
 
 class IconMenuItem : public BMenuItem {
 public:
 	IconMenuItem(const char* label, BMessage* message, BBitmap* icon,
 		char shortcut = 0, uint32 modifiers = 0);
+	IconMenuItem(BMenu* menu, BBitmap* icon);
 	~IconMenuItem() override;
 
 protected:

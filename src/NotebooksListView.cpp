@@ -3,9 +3,13 @@
 #include "NotebookItem.h"
 #include "VectorIcons.h"
 
+#include <Catalog.h>
 #include <MenuItem.h>
 #include <PopUpMenu.h>
 #include <Window.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "NotebooksListView"
 
 NotebooksListView::NotebooksListView(const char* name, uint32 renameMsg,
 	uint32 exportMdMsg, uint32 exportTkaMsg, uint32 deleteMsg)
@@ -34,21 +38,21 @@ void NotebooksListView::MouseDown(BPoint where)
 
 				BPopUpMenu* menu = new BPopUpMenu("nb_context", false, false);
 
-				BMenuItem* renameItem = new IconMenuItem("Zmień nazwę…",
+				BMenuItem* renameItem = new IconMenuItem(B_TRANSLATE("Rename…"),
 					new BMessage(fRenameMsg), VectorIcons::Create(VICON_NEW_NOTEBOOK, 16));
 				renameItem->SetEnabled(isEditable);
 				menu->AddItem(renameItem);
 
 				menu->AddSeparatorItem();
 
-				menu->AddItem(new IconMenuItem("Eksportuj do .md…",
+				menu->AddItem(new IconMenuItem(B_TRANSLATE("Export to .md…"),
 					new BMessage(fExportMdMsg), VectorIcons::Create(VICON_EXPORT, 16)));
-				menu->AddItem(new IconMenuItem("Eksportuj do .tka…",
+				menu->AddItem(new IconMenuItem(B_TRANSLATE("Export to .tka…"),
 					new BMessage(fExportTkaMsg), VectorIcons::Create(VICON_EXPORT, 16)));
 
 				menu->AddSeparatorItem();
 
-				BMenuItem* deleteItem = new IconMenuItem("Usuń notatnik",
+				BMenuItem* deleteItem = new IconMenuItem(B_TRANSLATE("Delete notebook"),
 					new BMessage(fDeleteMsg), VectorIcons::Create(VICON_DELETE, 16));
 				deleteItem->SetEnabled(isEditable);
 				menu->AddItem(deleteItem);
