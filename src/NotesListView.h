@@ -11,6 +11,7 @@ public:
 		uint32 exportNoteMsg, uint32 deleteMsg);
 
 	void MouseDown(BPoint where) override;
+	bool InitiateDrag(BPoint point, int32 index, bool wasSelected) override;
 
 private:
 	DatabaseManager& fDb;

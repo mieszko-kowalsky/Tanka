@@ -229,7 +229,7 @@ bool DatabaseManager::MoveNote(int64_t noteId, int64_t targetNotebookId)
 	if (targetNotebookId <= 0)
 		return false;
 	sqlite3_stmt* stmt = nullptr;
-	if (sqlite3_prepare_v2(fDb, "UPDATE notes SET notebook_id = ?, updated_at = strftime('%s', 'now') WHERE id = ?;", -1, &stmt, nullptr) != SQLITE_OK)
+	if (sqlite3_prepare_v2(fDb, "UPDATE notes SET notebook_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?;", -1, &stmt, nullptr) != SQLITE_OK)
 		return false;
 	sqlite3_bind_int64(stmt, 1, targetNotebookId);
 	sqlite3_bind_int64(stmt, 2, noteId);

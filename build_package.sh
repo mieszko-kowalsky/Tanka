@@ -4,7 +4,7 @@ set -e
 APP_NAME="Tanka"
 PKG_NAME="tanka"
 APP_SIG="x-vnd.Tanka"
-VERSION="0.8.0"
+VERSION="0.9.0"
 REVISION="1"
 ARCH="x86_64"
 

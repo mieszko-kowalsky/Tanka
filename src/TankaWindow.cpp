@@ -18,6 +18,7 @@
 
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "TankaWindow"
+#include <File.h>
 #include <FilePanel.h>
 #include <Path.h>
 #include <Application.h>
@@ -348,7 +349,7 @@ void TankaWindow::BuildLayout()
 	hdrFont.SetSize(hdrFont.Size() * 0.88f);
 	nbHeader->SetFont(&hdrFont);
 
-	fNotebooksList = new NotebooksListView("notebooks_list", MSG_RENAME_NOTEBOOK, MSG_EXPORT_NOTEBOOK, MSG_EXPORT_TKA, MSG_DEL_NOTEBOOK);
+	fNotebooksList = new NotebooksListView("notebooks_list", MSG_RENAME_NOTEBOOK, MSG_EXPORT_NOTEBOOK, MSG_EXPORT_TKA, MSG_DEL_NOTEBOOK, MSG_MOVE_NOTE);
 	fNotebooksList->SetSelectionMessage(new BMessage(MSG_SELECT_NOTEBOOK));
 	fNotebooksList->SetInvocationMessage(new BMessage(MSG_RENAME_NOTEBOOK));
 	BScrollView* nbScroll = new BScrollView("nb_scroll", fNotebooksList, 0, false, true, B_NO_BORDER);
@@ -581,6 +582,59 @@ void TankaWindow::PrefixLine(const char* prefix)
 void TankaWindow::MessageReceived(BMessage* msg)
 {
 	switch (msg->what) {
+		case B_REFS_RECEIVED:
+		case B_SIMPLE_DATA: {
+			entry_ref ref;
+			for (int32 i = 0; msg->FindRef("refs", i, &ref) == B_OK; ++i) {
+				BString fileName(ref.name);
+				if (fileName.IEndsWith(".tka")) {
+					int32 count = ExportManager::ImportFromTankaFile(fDb, ref);
+					if (count >= 0) {
+						ReloadNotebooks(fCurrentNotebookId);
+						ReloadNotes(fSearchBox->Text());
+					}
+				} else if (fileName.IEndsWith(".md") || fileName.IEndsWith(".markdown") || fileName.IEndsWith(".txt")) {
+					BEntry entry(&ref, true);
+					BFile file(&entry, B_READ_ONLY);
+					off_t size = 0;
+					if (file.InitCheck() == B_OK && file.GetSize(&size) == B_OK && size >= 0 && size < 5 * 1024 * 1024) {
+						std::string content;
+						if (size > 0) {
+							char* rawBuf = new char[size + 1];
+							ssize_t bytesRead = file.Read(rawBuf, size);
+							if (bytesRead > 0) {
+								rawBuf[bytesRead] = '\0';
+								content.assign(rawBuf, bytesRead);
+							}
+							delete[] rawBuf;
+						}
+
+						BString title(ref.name);
+						int32 dotPos = title.FindLast('.');
+						if (dotPos > 0)
+							title.Truncate(dotPos);
+
+						int64_t targetNb = fCurrentNotebookId;
+						if (targetNb <= 0) {
+							auto nbs = fDb.GetNotebooks();
+							targetNb = nbs.empty() ? fDb.CreateNotebook(B_TRANSLATE("General")) : nbs[0].id;
+						}
+						int64_t newId = fDb.CreateNote(targetNb, title.String(), content);
+						if (newId > 0) {
+							ReloadNotes(fSearchBox->Text());
+							for (int32 n = 0; n < fNotesList->CountItems(); ++n) {
+								auto* ni = dynamic_cast<NoteItem*>(fNotesList->ItemAt(n));
+								if (ni != nullptr && ni->Id() == newId) {
+									fNotesList->Select(n);
+									break;
+								}
+							}
+						}
+					}
+				}
+			}
+			break;
+		}
 		case MSG_NEW_NOTE: {
 			SaveCurrentNote();
 			int64_t targetNb = fCurrentNotebookId;
@@ -621,10 +675,20 @@ void TankaWindow::MessageReceived(BMessage* msg)
 		}
 		case MSG_MOVE_NOTE: {
 			int64_t targetNbId = -1;
-			if (fCurrentNoteId >= 0 && msg->FindInt64("target_nb_id", &targetNbId) == B_OK && targetNbId > 0) {
-				SaveCurrentNote();
-				fDb.MoveNote(fCurrentNoteId, targetNbId);
+			int64_t noteId = fCurrentNoteId;
+			msg->FindInt64("note_id", &noteId);
+			if (noteId >= 0 && msg->FindInt64("target_nb_id", &targetNbId) == B_OK && targetNbId > 0) {
+				if (noteId == fCurrentNoteId)
+					SaveCurrentNote();
+				fDb.MoveNote(noteId, targetNbId);
 				ReloadNotes(fSearchBox->Text());
+				for (int32 i = 0; i < fNotesList->CountItems(); ++i) {
+					auto* ni = dynamic_cast<NoteItem*>(fNotesList->ItemAt(i));
+					if (ni != nullptr && ni->Id() == noteId) {
+						fNotesList->Select(i);
+						break;
+					}
+				}
 			}
 			break;
 		}

@@ -4,6 +4,11 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <Entry.h>
+#include <NodeInfo.h>
+#include <Path.h>
+#include <String.h>
+#include <Window.h>
 
 MarkdownEditorView::MarkdownEditorView(const char* name, BHandler* target, uint32 changeMsg)
 	: BTextView(name),
@@ -366,4 +371,38 @@ void MarkdownEditorView::HighlightSyntax()
 
 		pos = lineEnd + 1;
 	}
+}
+
+void MarkdownEditorView::MessageReceived(BMessage* msg)
+{
+	if (msg->what == B_SIMPLE_DATA) {
+		entry_ref ref;
+		if (msg->FindRef("refs", &ref) == B_OK) {
+			BString fileName(ref.name);
+			if (fileName.IEndsWith(".md") || fileName.IEndsWith(".markdown")
+				|| fileName.IEndsWith(".txt") || fileName.IEndsWith(".tka")) {
+				if (Window() != nullptr)
+					Window()->PostMessage(msg);
+				return;
+			}
+
+			BPath path(&ref);
+			BNode node(&ref);
+			BNodeInfo info(&node);
+			char mime[B_MIME_TYPE_LENGTH] = {0};
+			info.GetType(mime);
+
+			BString toInsert;
+			if (strncmp(mime, "image/", 6) == 0) {
+				toInsert.SetToFormat("![%s](%s)\n", ref.name, path.Path());
+			} else {
+				toInsert.SetToFormat("[%s](%s)", ref.name, path.Path());
+			}
+			int32 s = 0, e = 0;
+			GetSelection(&s, &e);
+			Insert(s, toInsert.String(), toInsert.Length());
+			return;
+		}
+	}
+	BTextView::MessageReceived(msg);
 }

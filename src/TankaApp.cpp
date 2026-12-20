@@ -6,7 +6,8 @@
 #include <LocaleRoster.h>
 
 TankaApp::TankaApp()
-	: BApplication("application/x-vnd.Tanka")
+	: BApplication("application/x-vnd.Tanka"),
+	  fWindow(nullptr)
 {
 	AppSettings settings;
 	SettingsManager::Load(settings);
@@ -22,6 +23,12 @@ TankaApp::TankaApp()
 
 void TankaApp::ReadyToRun()
 {
-	TankaWindow* window = new TankaWindow();
-	window->Show();
+	fWindow = new TankaWindow();
+	fWindow->Show();
+}
+
+void TankaApp::RefsReceived(BMessage* message)
+{
+	if (fWindow != nullptr)
+		fWindow->PostMessage(message);
 }

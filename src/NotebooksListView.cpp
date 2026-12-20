@@ -1,5 +1,6 @@
 #include "NotebooksListView.h"
 #include "IconMenuItem.h"
+#include "NotebookColors.h"
 #include "NotebookItem.h"
 #include "VectorIcons.h"
 
@@ -12,14 +13,57 @@
 #define B_TRANSLATION_CONTEXT "NotebooksListView"
 
 NotebooksListView::NotebooksListView(const char* name, uint32 renameMsg,
-	uint32 exportMdMsg, uint32 exportTkaMsg, uint32 deleteMsg)
+	uint32 exportMdMsg, uint32 exportTkaMsg, uint32 deleteMsg, uint32 dropNoteMsg)
 	: BListView(name, B_SINGLE_SELECTION_LIST,
 		B_WILL_DRAW | B_NAVIGABLE | B_FRAME_EVENTS | B_FULL_UPDATE_ON_RESIZE),
 	  fRenameMsg(renameMsg),
 	  fExportMdMsg(exportMdMsg),
 	  fExportTkaMsg(exportTkaMsg),
-	  fDeleteMsg(deleteMsg)
+	  fDeleteMsg(deleteMsg),
+	  fDropNoteMsg(dropNoteMsg),
+	  fDropHoverIndex(-1)
 {
+}
+
+void NotebooksListView::MouseMoved(BPoint where, uint32 transit, const BMessage* dragMessage)
+{
+	int32 newHover = -1;
+	if (dragMessage != nullptr && dragMessage->what == 'tknd'
+		&& (transit == B_INSIDE_VIEW || transit == B_ENTERED_VIEW)) {
+		int32 idx = IndexOf(where);
+		if (idx >= 0) {
+			auto* nbItem = dynamic_cast<NotebookItem*>(ItemAt(idx));
+			if (nbItem != nullptr && nbItem->Id() > 0)
+				newHover = idx;
+		}
+	}
+
+	if (newHover != fDropHoverIndex) {
+		int32 oldHover = fDropHoverIndex;
+		fDropHoverIndex = newHover;
+		if (oldHover >= 0)
+			InvalidateItem(oldHover);
+		if (fDropHoverIndex >= 0)
+			InvalidateItem(fDropHoverIndex);
+	}
+
+	BListView::MouseMoved(where, transit, dragMessage);
+}
+
+void NotebooksListView::Draw(BRect updateRect)
+{
+	BListView::Draw(updateRect);
+
+	if (fDropHoverIndex >= 0) {
+		auto* nbItem = dynamic_cast<NotebookItem*>(ItemAt(fDropHoverIndex));
+		if (nbItem != nullptr) {
+			BRect pill = ItemFrame(fDropHoverIndex).InsetByCopy(5.0f, 2.0f);
+			SetFlags(Flags() | B_SUBPIXEL_PRECISE);
+			SetHighColor(GetNotebookColor(nbItem->Id()));
+			SetPenSize(2.0f);
+			StrokeRoundRect(pill, 5.0f, 5.0f);
+		}
+	}
 }
 
 void NotebooksListView::MouseDown(BPoint where)
@@ -66,4 +110,33 @@ void NotebooksListView::MouseDown(BPoint where)
 	}
 
 	BListView::MouseDown(where);
+}
+
+void NotebooksListView::MessageReceived(BMessage* msg)
+{
+	if (msg->what == 'tknd') {
+		if (fDropHoverIndex >= 0) {
+			int32 old = fDropHoverIndex;
+			fDropHoverIndex = -1;
+			InvalidateItem(old);
+		}
+
+		int64_t noteId = -1;
+		BPoint dropPt;
+		if (msg->FindInt64("note_id", &noteId) == B_OK && msg->FindPoint("_drop_point_", &dropPt) == B_OK) {
+			ConvertFromScreen(&dropPt);
+			int32 idx = IndexOf(dropPt);
+			if (idx >= 0) {
+				auto* nbItem = dynamic_cast<NotebookItem*>(ItemAt(idx));
+				if (nbItem != nullptr && nbItem->Id() > 0) {
+					BMessage moveMsg(fDropNoteMsg);
+					moveMsg.AddInt64("note_id", noteId);
+					moveMsg.AddInt64("target_nb_id", nbItem->Id());
+					BMessenger(Window()).SendMessage(&moveMsg);
+				}
+			}
+		}
+		return;
+	}
+	BListView::MessageReceived(msg);
 }

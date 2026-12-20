@@ -19,6 +19,7 @@ public:
 
 	void SetGutterView(BView* gutter) { fGutter = gutter; }
 	void ScrollTo(BPoint where) override;
+	void MessageReceived(BMessage* msg) override;
 	void SetEditorStyle(const BFont& font, rgb_color bgColor);
 	void SetPlainTextAndHighlight(const char* text);
 	void HighlightSyntax();

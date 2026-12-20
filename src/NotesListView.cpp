@@ -106,3 +106,36 @@ void NotesListView::MouseDown(BPoint where)
 
 	BListView::MouseDown(where);
 }
+
+bool NotesListView::InitiateDrag(BPoint point, int32 index, bool wasSelected)
+{
+	auto* item = dynamic_cast<NoteItem*>(ItemAt(index));
+	if (item == nullptr)
+		return false;
+
+	BMessage dragMsg('tknd');
+	dragMsg.AddInt64("note_id", item->Id());
+	dragMsg.AddInt64("from_nb_id", item->NotebookId());
+
+	BRect frame = ItemFrame(index);
+	BRect bmpRect(0, 0, frame.Width(), frame.Height());
+	BBitmap* dragBmp = new BBitmap(bmpRect, B_RGBA32, true);
+	memset(dragBmp->Bits(), 0, dragBmp->BitsLength());
+
+	BView* v = new BView(bmpRect, "drag_card", B_FOLLOW_ALL, 0);
+	dragBmp->Lock();
+	dragBmp->AddChild(v);
+	v->SetViewColor(ui_color(B_LIST_BACKGROUND_COLOR));
+	item->DrawItem(v, bmpRect, true);
+	v->SetHighColor(GetNotebookColor(item->NotebookId()));
+	v->SetPenSize(2.0f);
+	v->StrokeRoundRect(bmpRect.InsetByCopy(5.0f, 2.0f), 5.0f, 5.0f);
+	v->Sync();
+	dragBmp->RemoveChild(v);
+	delete v;
+	dragBmp->Unlock();
+
+	BPoint offset(point.x - frame.left, point.y - frame.top);
+	DragMessage(&dragMsg, dragBmp, B_OP_ALPHA, offset);
+	return true;
+}

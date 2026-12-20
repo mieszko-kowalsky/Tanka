@@ -3,10 +3,16 @@
 
 #include <Application.h>
 
+class TankaWindow;
+
 class TankaApp : public BApplication {
 public:
 	TankaApp();
 	void ReadyToRun() override;
+	void RefsReceived(BMessage* message) override;
+
+private:
+	TankaWindow* fWindow;
 };
 
 #endif // TANKA_APP_H

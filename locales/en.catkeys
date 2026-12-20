@@ -1,4 +1,4 @@
-1	English	application/x-vnd.Tanka	2371334090
+1	English	application/x-vnd.Tanka	4179882419
 Edit	TankaWindow		Edit
   Lines: %d   |   Words: %d   |   Characters: %d	TankaWindow		  Lines: %d   |   Words: %d   |   Characters: %d
 Error while saving .tka file.	TankaWindow		Error while saving .tka file.
@@ -73,6 +73,7 @@ Delete note (Alt+D)	TankaWindow		Delete note (Alt+D)
 Editor settings…	TankaWindow		Editor settings…
 Saved notes to .tka archive: %d	TankaWindow		Saved notes to .tka archive: %d
 File	TankaWindow		File
+Version 0.9	AboutWindow		Version 0.9
 Undo	TankaWindow		Undo
 Highlight (==text==)	TankaWindow		Highlight (==text==)
 Select image file	TankaWindow		Select image file
@@ -87,7 +88,6 @@ Editor + Preview	TankaWindow		Editor + Preview
 Notebooks	TankaWindow		Notebooks
 Close	EditorSettingsWindow		Close
 Export to .tka…	NotebooksListView		Export to .tka…
-Version 0.8	AboutWindow		Version 0.8
 Link ([label](https://...))	TankaWindow		Link ([label](https://...))
 List	TankaWindow		List
 Toggle notebooks panel (Alt+[)	TankaWindow		Toggle notebooks panel (Alt+[)

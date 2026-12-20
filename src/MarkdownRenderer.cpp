@@ -3,6 +3,50 @@
 #include <Font.h>
 #include <InterfaceDefs.h>
 #include <TextView.h>
+#include <cstring>
+#include <Bitmap.h>
+#include <TranslationUtils.h>
+#include <View.h>
+
+class InlineImageView : public BView {
+public:
+	InlineImageView(BBitmap* bmp, BPoint where, float width, float height)
+		: BView(BRect(where.x, where.y, where.x + width, where.y + height),
+			"md_img", B_FOLLOW_LEFT | B_FOLLOW_TOP, B_WILL_DRAW),
+		  fBitmap(bmp)
+	{
+		SetViewColor(ui_color(B_DOCUMENT_BACKGROUND_COLOR));
+	}
+
+	~InlineImageView() override
+	{
+		delete fBitmap;
+	}
+
+	void Draw(BRect updateRect) override
+	{
+		if (fBitmap != nullptr) {
+			SetDrawingMode(B_OP_ALPHA);
+			SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+			DrawBitmap(fBitmap, fBitmap->Bounds(), Bounds());
+		}
+	}
+
+private:
+	BBitmap* fBitmap;
+};
+
+static void ClearChildImages(BTextView* target)
+{
+	for (int32 i = target->CountChildren() - 1; i >= 0; --i) {
+		BView* child = target->ChildAt(i);
+		if (child != nullptr && strcmp(child->Name(), "md_img") == 0) {
+			target->RemoveChild(child);
+			delete child;
+		}
+	}
+}
+
 #include <cctype>
 #include <sstream>
 
@@ -61,7 +105,30 @@ static void RenderInline(BTextView* view, const std::string& line,
 					buffer.clear();
 					std::string alt = line.substr(i + 2, closeB - (i + 2));
 					std::string src = line.substr(closeB + 2, closeP - (closeB + 2));
-					AppendStyled(view, "[Obrazek: " + (alt.empty() ? src : alt) + "]", boldFont, codeColor);
+					BBitmap* bmp = (!src.empty() && src[0] == '/')
+						? BTranslationUtils::GetBitmap(src.c_str()) : nullptr;
+					if (bmp != nullptr && bmp->IsValid()) {
+						float origW = bmp->Bounds().Width() + 1.0f;
+						float origH = bmp->Bounds().Height() + 1.0f;
+						float maxW = 400.0f;
+						float scale = (origW > maxW) ? (maxW / origW) : 1.0f;
+						float dispW = origW * scale;
+						float dispH = origH * scale;
+
+						AppendStyled(view, "\n", baseFont, baseColor);
+						BPoint pt = view->PointAt(view->TextLength());
+						view->AddChild(new InlineImageView(bmp, BPoint(pt.x + 8.0f, pt.y + 4.0f), dispW, dispH));
+
+						font_height fh;
+						baseFont.GetHeight(&fh);
+						float lineH = fh.ascent + fh.descent + fh.leading;
+						int32 emptyLines = static_cast<int32>((dispH + 12.0f) / (lineH > 1.0f ? lineH : 14.0f)) + 1;
+						for (int32 l = 0; l < emptyLines; ++l)
+							AppendStyled(view, "\n", baseFont, baseColor);
+					} else {
+						delete bmp;
+						AppendStyled(view, "[Image: " + (alt.empty() ? src : alt) + "]", boldFont, codeColor);
+					}
 					i = closeP + 1;
 					continue;
 				}
@@ -254,6 +321,7 @@ void MarkdownRenderer::RenderToTextView(const std::string& markdown, BTextView* 
 	if (target == nullptr)
 		return;
 
+	ClearChildImages(target);
 	target->SetText("");
 
 	rgb_color textColor = ui_color(B_DOCUMENT_TEXT_COLOR);
