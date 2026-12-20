@@ -2,12 +2,12 @@ SUMMARY="A lightweight, native Markdown notebook for Haiku"
 DESCRIPTION="Tanka is a native Markdown notebook for Haiku OS built with C++ and the Haiku API, \
 featuring instant full-text search powered by SQLite FTS5, live Markdown preview, \
 custom vector icons, drag-and-drop integration, and .tka archive backup support."
-HOMEPAGE="https://github.com"
+HOMEPAGE="https://github.com/mieszko-kowalsky/Tanka"
 COPYRIGHT="2026 Mieszko Kowalsky"
 LICENSE="MIT"
 REVISION="1"
-SOURCE_URI="https://github.com"
-CHECKSUM_SHA256="06d48a090bda178d3c30a64593372b9e9f3c0e58ecbf2c6107aff3d98dffec23"
+SOURCE_URI="https://github.com/mieszko-kowalsky/Tanka/archive/refs/tags/v$portVersion.tar.gz"
+CHECKSUM_SHA256="a14889c2c64da1be0c6b8ed1ee59fc98f2308b881b4357f686f73535636f315f"
 SOURCE_DIR="Tanka-$portVersion"
 
 ARCHITECTURES="all !x86_gcc2"

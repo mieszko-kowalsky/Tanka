@@ -29,7 +29,7 @@ A lightweight, native Markdown notebook for **Haiku OS**, built with C++ and the
 ## Building from Source
 
 ```sh
-git clone https://github.com
+git clone https://github.com/mieszko-kowalsky/Tanka.git
 cd Tanka
 make -j\$(nproc)
 ```
