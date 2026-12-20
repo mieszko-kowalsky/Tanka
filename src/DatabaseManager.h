@@ -16,6 +16,7 @@ struct NoteSummary {
 	int64_t notebookId;
 	std::string title;
 	std::string snippet;
+	bool pinned;
 };
 
 struct NoteData {
@@ -42,6 +43,9 @@ public:
 
 	int64_t CreateNote(int64_t notebookId, const std::string& title, const std::string& body);
 	bool UpdateNote(int64_t id, const std::string& title, const std::string& body);
+	bool TogglePinNote(int64_t id);
+	bool MoveNote(int64_t noteId, int64_t targetNotebookId);
+	int64_t DuplicateNote(int64_t id);
 	bool DeleteNote(int64_t id);
 	bool GetNote(int64_t id, NoteData& outNote);
 	std::vector<NoteSummary> SearchNotes(int64_t notebookId = 0, const std::string& query = "");

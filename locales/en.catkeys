@@ -1,7 +1,8 @@
-1	English	application/x-vnd.Tanka	177192839
+1	English	application/x-vnd.Tanka	2371334090
 Edit	TankaWindow		Edit
-Save	TankaWindow		Save
+  Lines: %d   |   Words: %d   |   Characters: %d	TankaWindow		  Lines: %d   |   Words: %d   |   Characters: %d
 Error while saving .tka file.	TankaWindow		Error while saving .tka file.
+Save	TankaWindow		Save
 Editor only	TankaWindow		Editor only
 Code block (``` ... ```)	TankaWindow		Code block (``` ... ```)
 Quit	TankaWindow		Quit
@@ -24,13 +25,17 @@ Insert image (![alt](path))	TankaWindow		Insert image (![alt](path))
 Editor font and background settings (Alt+,)	TankaWindow		Editor font and background settings (Alt+,)
 All notes	TankaWindow		All notes
 Notebook name:	NotebookDialog		Notebook name:
+Pin to top	NotesListView		Pin to top
 Numbered list (1. item)	TankaWindow		Numbered list (1. item)
 Export here	TankaWindow		Export here
 Toggle notes list	TankaWindow		Toggle notes list
 Show line numbers	EditorSettingsWindow		Show line numbers
 Search	TankaWindow		Search
+Unpin note	NotesListView		Unpin note
 Reset defaults	EditorSettingsWindow		Reset defaults
+Delete note	NotesListView		Delete note
 System default	TankaWindow		System default
+Export note to Markdown (.md)	TankaWindow		Export note to Markdown (.md)
 Native Markdown notebook for Haiku (SQLite FTS5)	AboutWindow		Native Markdown notebook for Haiku (SQLite FTS5)
 (Untitled)	TankaWindow		(Untitled)
 Rename…	NotebooksListView		Rename…
@@ -40,12 +45,13 @@ Delete note	TankaWindow		Delete note
 View	TankaWindow		View
 Export archive (.tka)…	TankaWindow		Export archive (.tka)…
 Delete notebook	NotebooksListView		Delete notebook
+Move to notebook	NotesListView		Move to notebook
 Clear search	TankaWindow		Clear search
 General	TankaWindow		General
 About Tanka…	TankaWindow		About Tanka…
 Redo (Alt+Shift+Z)	TankaWindow		Redo (Alt+Shift+Z)
-Info	TankaWindow		Info
 Export .tka	TankaWindow		Export .tka
+Info	TankaWindow		Info
 Close	AboutWindow		Close
 Italic (*text*)	TankaWindow		Italic (*text*)
 Export complete	TankaWindow		Export complete
@@ -53,16 +59,17 @@ Are you sure you want to delete the selected note?	TankaWindow		Are you sure you
 Toggle search and list panel (Alt+])	TankaWindow		Toggle search and list panel (Alt+])
 Redo	TankaWindow		Redo
 Editor	TankaWindow		Editor
+Duplicate note	NotesListView		Duplicate note
 Toggle notebooks panel	TankaWindow		Toggle notebooks panel
 New note (Alt+N)	TankaWindow		New note (Alt+N)
 Default (monospace)	EditorSettingsWindow		Default (monospace)
 Cancel	TankaWindow		Cancel
 Create	NotebookDialog		Create
 Imported notes from .tka archive: %d	TankaWindow		Imported notes from .tka archive: %d
-Strikethrough (~~text~~)	TankaWindow		Strikethrough (~~text~~)
 Save notes archive (.tka)	TankaWindow		Save notes archive (.tka)
-Delete note (Alt+D)	TankaWindow		Delete note (Alt+D)
+Strikethrough (~~text~~)	TankaWindow		Strikethrough (~~text~~)
 Select .tka archive file to import	TankaWindow		Select .tka archive file to import
+Delete note (Alt+D)	TankaWindow		Delete note (Alt+D)
 Editor settings…	TankaWindow		Editor settings…
 Saved notes to .tka archive: %d	TankaWindow		Saved notes to .tka archive: %d
 File	TankaWindow		File
@@ -73,12 +80,14 @@ Task list (- [ ] task)	TankaWindow		Task list (- [ ] task)
 Rename notebook	TankaWindow		Rename notebook
 Export to .md…	NotebooksListView		Export to .md…
 Search notes	TankaWindow		Search notes
+Export note to .md…	NotesListView		Export note to .md…
 Heading 1 (# Title)	TankaWindow		Heading 1 (# Title)
 Select a specific notebook to delete.	TankaWindow		Select a specific notebook to delete.
 Editor + Preview	TankaWindow		Editor + Preview
 Notebooks	TankaWindow		Notebooks
-Export to .tka…	NotebooksListView		Export to .tka…
 Close	EditorSettingsWindow		Close
+Export to .tka…	NotebooksListView		Export to .tka…
+Version 0.8	AboutWindow		Version 0.8
 Link ([label](https://...))	TankaWindow		Link ([label](https://...))
 List	TankaWindow		List
 Toggle notebooks panel (Alt+[)	TankaWindow		Toggle notebooks panel (Alt+[)
@@ -87,12 +96,12 @@ Confirmation	TankaWindow		Confirmation
 Editor settings	EditorSettingsWindow		Editor settings
 New note	TankaWindow		New note
 Search:	TankaWindow		Search:
-Version 0.7	AboutWindow		Version 0.7
 Language	TankaWindow		Language
 Import .tka	TankaWindow		Import .tka
 Bold (**text**)	TankaWindow		Bold (**text**)
 Insert Markdown table	TankaWindow		Insert Markdown table
 Preview only	TankaWindow		Preview only
+Note exported to Markdown (.md).	TankaWindow		Note exported to Markdown (.md).
 Horizontal rule (---)	TankaWindow		Horizontal rule (---)
 Font size:	EditorSettingsWindow		Font size:
 Language preference saved. Please restart Tanka to apply the new language.	TankaWindow		Language preference saved. Please restart Tanka to apply the new language.
@@ -110,5 +119,5 @@ Bulleted list (- item)	TankaWindow		Bulleted list (- item)
 Exported notes to Markdown (.md): %d	TankaWindow		Exported notes to Markdown (.md): %d
 Heading 2 (## Subtitle)	TankaWindow		Heading 2 (## Subtitle)
 Switch view: Split / Editor / Preview (Alt+1/2/3)	TankaWindow		Switch view: Split / Editor / Preview (Alt+1/2/3)
-Delete	TankaWindow		Delete
 Select folder to export .md files	TankaWindow		Select folder to export .md files
+Delete	TankaWindow		Delete

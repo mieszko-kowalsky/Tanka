@@ -7,10 +7,13 @@
 
 class NoteItem : public BListItem {
 public:
-	NoteItem(int64_t id, int64_t notebookId, const std::string& title, const std::string& snippet);
+	NoteItem(int64_t id, int64_t notebookId, const std::string& title,
+		const std::string& snippet, bool pinned = false);
 
 	int64_t Id() const { return fId; }
 	int64_t NotebookId() const { return fNotebookId; }
+	bool IsPinned() const { return fPinned; }
+	void SetPinned(bool pinned) { fPinned = pinned; }
 	void SetTitle(const std::string& title);
 	void SetSnippet(const std::string& snippet);
 
@@ -22,6 +25,7 @@ private:
 	int64_t fNotebookId;
 	std::string fTitle;
 	std::string fSnippet;
+	bool fPinned;
 };
 
 #endif // NOTE_ITEM_H

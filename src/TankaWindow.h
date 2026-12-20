@@ -8,8 +8,10 @@
 class BFilePanel;
 class BListView;
 class NotebooksListView;
+class NotesListView;
 class BMenuBar;
 class BMenuItem;
+class BStringView;
 class BScrollView;
 class BSplitView;
 class BTextControl;
@@ -44,6 +46,7 @@ private:
 	void SetViewMode(ViewMode mode);
 	void UpdatePreview();
 	void UpdateUndoRedoState();
+	void UpdateStatusBar();
 	void WrapSelection(const char* prefix, const char* suffix);
 	void PrefixLine(const char* prefix);
 
@@ -72,12 +75,14 @@ private:
 	BFilePanel* fTkaSavePanel;
 	BFilePanel* fTkaOpenPanel;
 	BFilePanel* fImageOpenPanel;
+	BFilePanel* fSingleNoteExportPanel;
 	BTextControl* fSearchBox;
-	BListView* fNotesList;
+	NotesListView* fNotesList;
 	BTextView* fTitleEdit;
 	LineNumberView* fLineNumbers;
 	MarkdownEditorView* fBodyEdit;
 	BTextView* fPreviewView;
+	BStringView* fStatusBar;
 	BScrollView* fBodyScroll;
 	BScrollView* fPreviewScroll;
 };

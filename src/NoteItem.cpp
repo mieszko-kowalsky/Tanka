@@ -3,11 +3,11 @@
 
 #include <Catalog.h>
 #include <Font.h>
+#include <InterfaceDefs.h>
+#include <View.h>
 
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "NoteItem"
-#include <InterfaceDefs.h>
-#include <View.h>
 
 static rgb_color BlendColors(rgb_color base, rgb_color accent, float alpha)
 {
@@ -19,12 +19,14 @@ static rgb_color BlendColors(rgb_color base, rgb_color accent, float alpha)
 	return out;
 }
 
-NoteItem::NoteItem(int64_t id, int64_t notebookId, const std::string& title, const std::string& snippet)
+NoteItem::NoteItem(int64_t id, int64_t notebookId, const std::string& title,
+	const std::string& snippet, bool pinned)
 	: BListItem(),
 	  fId(id),
 	  fNotebookId(notebookId),
 	  fTitle(title),
-	  fSnippet(snippet)
+	  fSnippet(snippet),
+	  fPinned(pinned)
 {
 }
 
@@ -74,12 +76,26 @@ void NoteItem::DrawItem(BView* owner, BRect frame, bool complete)
 	owner->SetHighColor(nbColor);
 	owner->FillRoundRect(stripe, 2.0f, 2.0f);
 
-	BFont titleFont(IsSelected() ? be_bold_font : be_plain_font);
+	float rightReserve = fPinned ? 24.0f : 10.0f;
+
+	// Jeśli notatka jest przypięta, rysujemy złotą pinezkę po prawej stronie
+	if (fPinned) {
+		float px = card.right - 13.0f;
+		float py = (card.top + card.bottom) * 0.5f;
+		owner->SetHighColor(make_color(236, 201, 75));
+		owner->FillRoundRect(BRect(px - 3.0f, py - 5.0f, px + 3.0f, py - 2.5f), 1.0f, 1.0f);
+		owner->FillRect(BRect(px - 1.5f, py - 2.5f, px + 1.5f, py + 0.5f));
+		owner->FillRoundRect(BRect(px - 4.0f, py + 0.5f, px + 4.0f, py + 2.5f), 1.0f, 1.0f);
+		owner->SetHighColor(make_color(203, 213, 224));
+		owner->StrokeLine(BPoint(px, py + 2.5f), BPoint(px, py + 6.0f));
+	}
+
+	BFont titleFont((IsSelected() || fPinned) ? be_bold_font : be_plain_font);
 	font_height fh;
 	titleFont.GetHeight(&fh);
 
 	BString truncatedTitle(fTitle.empty() ? B_TRANSLATE("(Untitled)") : fTitle.c_str());
-	titleFont.TruncateString(&truncatedTitle, B_TRUNCATE_END, card.Width() - 22.0f);
+	titleFont.TruncateString(&truncatedTitle, B_TRUNCATE_END, card.Width() - 13.0f - rightReserve);
 
 	owner->SetFont(&titleFont);
 	owner->SetHighColor(titleColor);

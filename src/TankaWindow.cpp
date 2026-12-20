@@ -5,6 +5,7 @@
 #include "IconMenuItem.h"
 #include "LineNumberView.h"
 #include "NotebooksListView.h"
+#include "NotesListView.h"
 #include "MarkdownEditorView.h"
 #include "MarkdownRenderer.h"
 #include "NoteItem.h"
@@ -47,6 +48,11 @@ public:
 enum {
 	MSG_NEW_NOTE = 'newn',
 	MSG_DEL_NOTE = 'deln',
+	MSG_PIN_NOTE = 'pnnt',
+	MSG_DUP_NOTE = 'dpnt',
+	MSG_MOVE_NOTE = 'mvnt',
+	MSG_EXPORT_SINGLE_NOTE = 'exsn',
+	MSG_EXPORT_SINGLE_DONE = 'exsd',
 	MSG_NEW_NOTEBOOK = 'nwnb',
 	MSG_CREATE_NOTEBOOK = 'crnb',
 	MSG_RENAME_NOTEBOOK = 'rnnb',
@@ -136,7 +142,8 @@ TankaWindow::TankaWindow()
 	  fExportPanel(nullptr),
 	  fTkaSavePanel(nullptr),
 	  fTkaOpenPanel(nullptr),
-	  fImageOpenPanel(nullptr)
+	  fImageOpenPanel(nullptr),
+	  fSingleNoteExportPanel(nullptr)
 {
 	SettingsManager::Load(fSettings);
 	MoveTo(fSettings.windowFrame.LeftTop());
@@ -156,6 +163,7 @@ TankaWindow::~TankaWindow()
 	delete fTkaSavePanel;
 	delete fTkaOpenPanel;
 	delete fImageOpenPanel;
+	delete fSingleNoteExportPanel;
 	fSettings.windowFrame = Frame();
 	fSettings.colWeight0 = fMainSplit->ItemWeight(0);
 	fSettings.colWeight1 = fMainSplit->ItemWeight(1);
@@ -350,7 +358,7 @@ void TankaWindow::BuildLayout()
 	fSearchBox = new BTextControl("search", B_TRANSLATE("Search:"), "", new BMessage(MSG_SEARCH));
 	fSearchBox->SetModificationMessage(new BMessage(MSG_SEARCH));
 
-	fNotesList = new BListView("notes_list", B_SINGLE_SELECTION_LIST, B_WILL_DRAW | B_NAVIGABLE | B_FRAME_EVENTS | B_FULL_UPDATE_ON_RESIZE);
+	fNotesList = new NotesListView("notes_list", fDb, MSG_PIN_NOTE, MSG_DUP_NOTE, MSG_MOVE_NOTE, MSG_EXPORT_SINGLE_NOTE, MSG_DEL_NOTE);
 	fNotesList->SetSelectionMessage(new BMessage(MSG_SELECT_NOTE));
 	BScrollView* listScroll = new BScrollView("list_scroll", fNotesList, 0, false, true, B_NO_BORDER);
 	listScroll->SetExplicitMinSize(BSize(180, 100));
@@ -376,6 +384,13 @@ void TankaWindow::BuildLayout()
 	fPreviewView->SetStylable(true);
 	fPreviewView->SetInsets(16, 12, 16, 12);
 	fPreviewScroll = new BScrollView("preview_scroll", fPreviewView, 0, false, true, B_NO_BORDER);
+
+	fStatusBar = new BStringView("status_bar", "");
+	fStatusBar->SetExplicitMinSize(BSize(100, 22));
+	fStatusBar->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, 24));
+	BFont stFont(be_plain_font);
+	stFont.SetSize(be_plain_font->Size() * 0.85f);
+	fStatusBar->SetFont(&stFont);
 
 	fEditorSplit = new BSplitView(B_HORIZONTAL, 1.0f);
 	BLayoutBuilder::Split<>(fEditorSplit)
@@ -405,6 +420,8 @@ void TankaWindow::BuildLayout()
 			.Add(fFormatBar)
 			.Add(new BSeparatorView(B_HORIZONTAL))
 			.Add(fEditorSplit)
+			.Add(new BSeparatorView(B_HORIZONTAL))
+			.Add(fStatusBar)
 		.End();
 
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
@@ -473,6 +490,42 @@ void TankaWindow::SetViewMode(ViewMode mode)
 			UpdatePreview();
 			break;
 	}
+}
+
+void TankaWindow::UpdateStatusBar()
+{
+	if (fStatusBar == nullptr)
+		return;
+	if (fCurrentNoteId < 0) {
+		fStatusBar->SetText("");
+		return;
+	}
+
+	const char* text = fBodyEdit->Text();
+	int32 byteLen = fBodyEdit->TextLength();
+	int32 chars = 0;
+	int32 words = 0;
+	int32 lines = (byteLen > 0) ? 1 : 0;
+	bool inWord = false;
+
+	for (int32 i = 0; i < byteLen; ++i) {
+		unsigned char c = static_cast<unsigned char>(text[i]);
+		if ((c & 0xC0) != 0x80)
+			++chars;
+		if (c == '\n')
+			++lines;
+		if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
+			inWord = false;
+		} else if (!inWord) {
+			inWord = true;
+			++words;
+		}
+	}
+
+	BString status;
+	status.SetToFormat(B_TRANSLATE("  Lines: %d   |   Words: %d   |   Characters: %d"),
+		(int)lines, (int)words, (int)chars);
+	fStatusBar->SetText(status.String());
 }
 
 void TankaWindow::UpdateUndoRedoState()
@@ -546,6 +599,64 @@ void TankaWindow::MessageReceived(BMessage* msg)
 				fNotesList->Select(0);
 			fTitleEdit->MakeFocus(true);
 			fTitleEdit->SelectAll();
+			break;
+		}
+		case MSG_PIN_NOTE: {
+			if (fCurrentNoteId >= 0) {
+				fDb.TogglePinNote(fCurrentNoteId);
+				ReloadNotes(fSearchBox->Text());
+			}
+			break;
+		}
+		case MSG_DUP_NOTE: {
+			if (fCurrentNoteId >= 0) {
+				SaveCurrentNote();
+				int64_t newId = fDb.DuplicateNote(fCurrentNoteId);
+				if (newId > 0) {
+					fCurrentNoteId = newId;
+					ReloadNotes(fSearchBox->Text());
+				}
+			}
+			break;
+		}
+		case MSG_MOVE_NOTE: {
+			int64_t targetNbId = -1;
+			if (fCurrentNoteId >= 0 && msg->FindInt64("target_nb_id", &targetNbId) == B_OK && targetNbId > 0) {
+				SaveCurrentNote();
+				fDb.MoveNote(fCurrentNoteId, targetNbId);
+				ReloadNotes(fSearchBox->Text());
+			}
+			break;
+		}
+		case MSG_EXPORT_SINGLE_NOTE: {
+			if (fCurrentNoteId < 0)
+				break;
+			SaveCurrentNote();
+			if (fSingleNoteExportPanel == nullptr) {
+				fSingleNoteExportPanel = new BFilePanel(B_SAVE_PANEL, new BMessenger(this),
+					nullptr, 0, false, new BMessage(MSG_EXPORT_SINGLE_DONE));
+				fSingleNoteExportPanel->Window()->SetTitle(B_TRANSLATE("Export note to Markdown (.md)"));
+			}
+			BString defaultName(fTitleEdit->Text());
+			defaultName.Trim();
+			if (defaultName.IsEmpty()) defaultName = "note";
+			defaultName.ReplaceAll("/", "_");
+			defaultName << ".md";
+			fSingleNoteExportPanel->SetSaveText(defaultName.String());
+			fSingleNoteExportPanel->Show();
+			break;
+		}
+		case MSG_EXPORT_SINGLE_DONE: {
+			entry_ref dirRef;
+			const char* name = nullptr;
+			if (fCurrentNoteId >= 0 && msg->FindRef("directory", &dirRef) == B_OK
+				&& msg->FindString("name", &name) == B_OK) {
+				if (ExportManager::ExportNoteToFile(fDb, fCurrentNoteId, dirRef, name)) {
+					(new BAlert(B_TRANSLATE("Export complete"),
+						B_TRANSLATE("Note exported to Markdown (.md)."),
+						B_TRANSLATE("OK")))->Go();
+				}
+			}
 			break;
 		}
 		case MSG_DEL_NOTE:
@@ -719,6 +830,7 @@ void TankaWindow::MessageReceived(BMessage* msg)
 			break;
 		case MSG_CONTENT_CHANGED: {
 			UpdateUndoRedoState();
+		UpdateStatusBar();
 			if (!fLoading && fCurrentNoteId >= 0) {
 				SaveCurrentNote();
 				int32 index = fNotesList->CurrentSelection();
@@ -737,10 +849,12 @@ void TankaWindow::MessageReceived(BMessage* msg)
 		case MSG_UNDO:
 			fBodyEdit->PerformUndo();
 			UpdateUndoRedoState();
+		UpdateStatusBar();
 			break;
 		case MSG_REDO:
 			fBodyEdit->PerformRedo();
 			UpdateUndoRedoState();
+		UpdateStatusBar();
 			break;
 		case MSG_MD_BOLD:
 			WrapSelection("**", "**");
@@ -916,7 +1030,7 @@ void TankaWindow::ReloadNotes(const char* query)
 
 	auto notes = fDb.SearchNotes(fCurrentNotebookId, query ? query : "");
 	for (const auto& note : notes)
-		fNotesList->AddItem(new NoteItem(note.id, note.notebookId, note.title, note.snippet));
+		fNotesList->AddItem(new NoteItem(note.id, note.notebookId, note.title, note.snippet, note.pinned));
 }
 
 void TankaWindow::LoadNote(int64_t id)
@@ -930,6 +1044,7 @@ void TankaWindow::LoadNote(int64_t id)
 		fLoading = false;
 		UpdatePreview();
 		UpdateUndoRedoState();
+		UpdateStatusBar();
 	}
 }
 

@@ -429,6 +429,24 @@ BBitmap* VectorIcons::Create(VectorIconType type, float size)
 			view->StrokeRect(flag);
 			break;
 		}
+		case VICON_PIN: {
+			view->SetHighColor(make_color(236, 201, 75));
+			view->FillRoundRect(BRect(m + 3, m, r - 3, m + 3), 1.5f, 1.5f);
+			view->FillRect(BRect(m + 4.5f, m + 3, r - 4.5f, mid + 1));
+			view->FillRoundRect(BRect(m + 2, mid + 1, r - 2, mid + 3.5f), 1.5f, 1.5f);
+			view->SetHighColor(make_color(203, 213, 224));
+			view->SetPenSize(1.6f);
+			view->StrokeLine(BPoint(mid, mid + 3.5f), BPoint(mid, r));
+			break;
+		}
+		case VICON_DUPLICATE: {
+			view->SetHighColor(make_color(99, 179, 237));
+			view->SetPenSize(1.5f);
+			view->StrokeRoundRect(BRect(m + 3, m, r, r - 3), 2.0f, 2.0f);
+			view->SetHighColor(make_color(129, 230, 217));
+			view->StrokeRoundRect(BRect(m, m + 3, r - 3, r), 2.0f, 2.0f);
+			break;
+		}
 		case VICON_INFO: {
 			view->SetHighColor(make_color(66, 153, 225));
 			view->FillEllipse(BPoint(mid, mid), s * 0.34f, s * 0.34f);

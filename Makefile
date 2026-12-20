@@ -17,6 +17,7 @@ SRCS = \
 	src/AboutWindow.cpp \
 	src/ExportManager.cpp \
 	src/NotebooksListView.cpp \
+	src/NotesListView.cpp \
 	src/EditorSettingsWindow.cpp \
 	src/LineNumberView.cpp \
 	src/TankaWindow.cpp

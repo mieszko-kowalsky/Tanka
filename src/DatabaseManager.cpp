@@ -69,6 +69,7 @@ void DatabaseManager::InitSchema()
 		"END;";
 
 	sqlite3_exec(fDb, sql, nullptr, nullptr, nullptr);
+	sqlite3_exec(fDb, "ALTER TABLE notes ADD COLUMN pinned INTEGER DEFAULT 0;", nullptr, nullptr, nullptr);
 }
 
 std::string DatabaseManager::MakeSnippet(const std::string& body)
@@ -212,6 +213,39 @@ bool DatabaseManager::UpdateNote(int64_t id, const std::string& title, const std
 	return ok;
 }
 
+bool DatabaseManager::TogglePinNote(int64_t id)
+{
+	sqlite3_stmt* stmt = nullptr;
+	if (sqlite3_prepare_v2(fDb, "UPDATE notes SET pinned = CASE WHEN pinned = 1 THEN 0 ELSE 1 END WHERE id = ?;", -1, &stmt, nullptr) != SQLITE_OK)
+		return false;
+	sqlite3_bind_int64(stmt, 1, id);
+	bool ok = (sqlite3_step(stmt) == SQLITE_DONE);
+	sqlite3_finalize(stmt);
+	return ok;
+}
+
+bool DatabaseManager::MoveNote(int64_t noteId, int64_t targetNotebookId)
+{
+	if (targetNotebookId <= 0)
+		return false;
+	sqlite3_stmt* stmt = nullptr;
+	if (sqlite3_prepare_v2(fDb, "UPDATE notes SET notebook_id = ?, updated_at = strftime('%s', 'now') WHERE id = ?;", -1, &stmt, nullptr) != SQLITE_OK)
+		return false;
+	sqlite3_bind_int64(stmt, 1, targetNotebookId);
+	sqlite3_bind_int64(stmt, 2, noteId);
+	bool ok = (sqlite3_step(stmt) == SQLITE_DONE);
+	sqlite3_finalize(stmt);
+	return ok;
+}
+
+int64_t DatabaseManager::DuplicateNote(int64_t id)
+{
+	NoteData orig;
+	if (!GetNote(id, orig))
+		return -1;
+	return CreateNote(orig.notebookId, orig.title + " (copy)", orig.body);
+}
+
 bool DatabaseManager::DeleteNote(int64_t id)
 {
 	sqlite3_stmt* stmt = nullptr;
@@ -246,50 +280,52 @@ bool DatabaseManager::GetNote(int64_t id, NoteData& outNote)
 
 std::vector<NoteSummary> DatabaseManager::SearchNotes(int64_t notebookId, const std::string& query)
 {
-	std::vector<NoteSummary> results;
+	std::vector<NoteSummary> res;
 	sqlite3_stmt* stmt = nullptr;
 
 	if (query.empty()) {
 		if (notebookId > 0) {
 			sqlite3_prepare_v2(fDb,
-				"SELECT id, notebook_id, title, body FROM notes WHERE notebook_id = ? ORDER BY updated_at DESC;",
-				-1, &stmt, nullptr);
+				"SELECT id, notebook_id, title, substr(body, 1, 90), COALESCE(pinned, 0) FROM notes "
+				"WHERE notebook_id = ? ORDER BY pinned DESC, updated_at DESC;", -1, &stmt, nullptr);
 			sqlite3_bind_int64(stmt, 1, notebookId);
 		} else {
 			sqlite3_prepare_v2(fDb,
-				"SELECT id, notebook_id, title, body FROM notes ORDER BY updated_at DESC;",
-				-1, &stmt, nullptr);
+				"SELECT id, notebook_id, title, substr(body, 1, 90), COALESCE(pinned, 0) FROM notes "
+				"ORDER BY pinned DESC, updated_at DESC;", -1, &stmt, nullptr);
 		}
 	} else {
 		std::string ftsQuery = query + "*";
 		if (notebookId > 0) {
 			sqlite3_prepare_v2(fDb,
-				"SELECT notes.id, notes.notebook_id, notes.title, notes.body FROM notes "
-				"JOIN notes_fts ON notes.id = notes_fts.rowid "
-				"WHERE notes.notebook_id = ? AND notes_fts MATCH ? ORDER BY rank;",
+				"SELECT n.id, n.notebook_id, n.title, substr(n.body, 1, 90), COALESCE(n.pinned, 0) FROM notes n "
+				"JOIN notes_fts f ON n.id = f.rowid "
+				"WHERE n.notebook_id = ? AND notes_fts MATCH ? ORDER BY n.pinned DESC, rank;",
 				-1, &stmt, nullptr);
 			sqlite3_bind_int64(stmt, 1, notebookId);
 			sqlite3_bind_text(stmt, 2, ftsQuery.c_str(), -1, SQLITE_TRANSIENT);
 		} else {
 			sqlite3_prepare_v2(fDb,
-				"SELECT notes.id, notes.notebook_id, notes.title, notes.body FROM notes "
-				"JOIN notes_fts ON notes.id = notes_fts.rowid "
-				"WHERE notes_fts MATCH ? ORDER BY rank;",
+				"SELECT n.id, n.notebook_id, n.title, substr(n.body, 1, 90), COALESCE(n.pinned, 0) FROM notes n "
+				"JOIN notes_fts f ON n.id = f.rowid "
+				"WHERE notes_fts MATCH ? ORDER BY n.pinned DESC, rank;",
 				-1, &stmt, nullptr);
 			sqlite3_bind_text(stmt, 1, ftsQuery.c_str(), -1, SQLITE_TRANSIENT);
 		}
 	}
 
+	if (stmt == nullptr)
+		return res;
+
 	while (sqlite3_step(stmt) == SQLITE_ROW) {
-		NoteSummary item;
-		item.id = sqlite3_column_int64(stmt, 0);
-		item.notebookId = sqlite3_column_int64(stmt, 1);
-		const char* t = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2));
-		const char* b = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
-		item.title = (t && t[0]) ? t : "(Bez tytułu)";
-		item.snippet = MakeSnippet(b ? b : "");
-		results.push_back(item);
+		int64_t id = sqlite3_column_int64(stmt, 0);
+		int64_t nbId = sqlite3_column_int64(stmt, 1);
+		const char* title = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2));
+		const char* snip = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
+		bool isPinned = (sqlite3_column_int(stmt, 4) != 0);
+		res.push_back({ id, nbId, title ? title : "", snip ? snip : "", isPinned });
 	}
 	sqlite3_finalize(stmt);
-	return results;
+	return res;
 }
+

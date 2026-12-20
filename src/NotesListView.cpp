@@ -1,0 +1,108 @@
+#include "NotesListView.h"
+#include "IconMenuItem.h"
+#include "NoteItem.h"
+#include "NotebookColors.h"
+#include "VectorIcons.h"
+
+#include <Bitmap.h>
+#include <Catalog.h>
+#include <Menu.h>
+#include <MenuItem.h>
+#include <PopUpMenu.h>
+#include <View.h>
+#include <Window.h>
+#include <cstring>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "NotesListView"
+
+static BBitmap* CreateColorDotIcon(rgb_color col)
+{
+	BRect rect(0, 0, 15, 15);
+	BBitmap* bmp = new BBitmap(rect, B_RGBA32, true);
+	memset(bmp->Bits(), 0, bmp->BitsLength());
+	BView* v = new BView(rect, "dot", B_FOLLOW_ALL, 0);
+	bmp->Lock();
+	bmp->AddChild(v);
+	v->SetFlags(v->Flags() | B_SUBPIXEL_PRECISE);
+	v->SetHighColor(col);
+	v->FillEllipse(BPoint(7.5f, 7.5f), 5.0f, 5.0f);
+	v->Sync();
+	bmp->RemoveChild(v);
+	delete v;
+	bmp->Unlock();
+	return bmp;
+}
+
+NotesListView::NotesListView(const char* name, DatabaseManager& db,
+	uint32 pinMsg, uint32 duplicateMsg, uint32 moveMsg,
+	uint32 exportNoteMsg, uint32 deleteMsg)
+	: BListView(name, B_SINGLE_SELECTION_LIST,
+		B_WILL_DRAW | B_NAVIGABLE | B_FRAME_EVENTS | B_FULL_UPDATE_ON_RESIZE),
+	  fDb(db),
+	  fPinMsg(pinMsg),
+	  fDuplicateMsg(duplicateMsg),
+	  fMoveMsg(moveMsg),
+	  fExportNoteMsg(exportNoteMsg),
+	  fDeleteMsg(deleteMsg)
+{
+}
+
+void NotesListView::MouseDown(BPoint where)
+{
+	uint32 buttons = 0;
+	BPoint currentPos;
+	GetMouse(&currentPos, &buttons, false);
+
+	if ((buttons & B_SECONDARY_MOUSE_BUTTON) != 0) {
+		int32 index = IndexOf(where);
+		if (index >= 0) {
+			Select(index);
+			auto* item = dynamic_cast<NoteItem*>(ItemAt(index));
+			if (item != nullptr) {
+				BPopUpMenu* menu = new BPopUpMenu("note_context", false, false);
+
+				const char* pinLabel = item->IsPinned()
+					? B_TRANSLATE("Unpin note")
+					: B_TRANSLATE("Pin to top");
+				menu->AddItem(new IconMenuItem(pinLabel,
+					new BMessage(fPinMsg), VectorIcons::Create(VICON_PIN, 16)));
+
+				menu->AddItem(new IconMenuItem(B_TRANSLATE("Duplicate note"),
+					new BMessage(fDuplicateMsg), VectorIcons::Create(VICON_DUPLICATE, 16)));
+
+				// Podmenu przenoszenia do innego notatnika
+				BMenu* moveMenu = new BMenu(B_TRANSLATE("Move to notebook"));
+				auto notebooks = fDb.GetNotebooks();
+				for (const auto& nb : notebooks) {
+					BMessage* mvMsg = new BMessage(fMoveMsg);
+					mvMsg->AddInt64("target_nb_id", nb.id);
+					BMenuItem* nbItem = new IconMenuItem(nb.name.c_str(), mvMsg,
+						CreateColorDotIcon(GetNotebookColor(nb.id)));
+					if (nb.id == item->NotebookId())
+						nbItem->SetEnabled(false);
+					moveMenu->AddItem(nbItem);
+				}
+				moveMenu->SetTargetForItems(Window());
+				menu->AddItem(new IconMenuItem(moveMenu, VectorIcons::Create(VICON_NEW_NOTEBOOK, 16)));
+
+				menu->AddSeparatorItem();
+
+				menu->AddItem(new IconMenuItem(B_TRANSLATE("Export note to .md…"),
+					new BMessage(fExportNoteMsg), VectorIcons::Create(VICON_EXPORT, 16)));
+
+				menu->AddSeparatorItem();
+
+				menu->AddItem(new IconMenuItem(B_TRANSLATE("Delete note"),
+					new BMessage(fDeleteMsg), VectorIcons::Create(VICON_DELETE, 16)));
+
+				menu->SetTargetForItems(Window());
+				ConvertToScreen(&where);
+				menu->Go(where, true, true, true);
+			}
+		}
+		return;
+	}
+
+	BListView::MouseDown(where);
+}

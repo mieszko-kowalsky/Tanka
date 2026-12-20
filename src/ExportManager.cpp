@@ -149,3 +149,30 @@ int32 ExportManager::ImportFromTankaFile(DatabaseManager& db, const entry_ref& f
 
 	return imported;
 }
+
+bool ExportManager::ExportNoteToFile(DatabaseManager& db, int64_t noteId,
+	const entry_ref& dirRef, const char* fileName)
+{
+	NoteData data;
+	if (!db.GetNote(noteId, data))
+		return false;
+
+	BPath filePath(&dirRef);
+	if (filePath.InitCheck() != B_OK)
+		return false;
+
+	BString name(fileName ? fileName : "note.md");
+	if (!name.IEndsWith(".md"))
+		name << ".md";
+	filePath.Append(name.String());
+
+	BString content;
+	content << "# " << data.title.c_str() << "\n\n" << data.body.c_str() << "\n";
+
+	BFile file(filePath.Path(), B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
+	if (file.InitCheck() != B_OK)
+		return false;
+
+	file.Write(content.String(), content.Length());
+	return true;
+}
