@@ -69,7 +69,7 @@ static void AppendStyled(BTextView* view, const std::string& text,
 }
 
 static void RenderInline(BTextView* view, const std::string& line,
-	const BFont& baseFont, rgb_color baseColor)
+	const BFont& baseFont, rgb_color baseColor, std::vector<WikiLinkSpan>* outLinks)
 {
 	bool isDark = (baseColor.red >= 128);
 
@@ -171,6 +171,23 @@ static void RenderInline(BTextView* view, const std::string& line,
 				AppendStyled(view, buffer, baseFont, baseColor);
 				buffer.clear();
 				AppendStyled(view, line.substr(i + 2, end - (i + 2)), strikeFont, strikeColor);
+				i = end + 2;
+				continue;
+			}
+		}
+		if (i + 1 < line.size() && line[i] == '[' && line[i + 1] == '[') {
+			size_t end = line.find("]]", i + 2);
+			if (end != std::string::npos) {
+				AppendStyled(view, buffer, baseFont, baseColor);
+				buffer.clear();
+				std::string noteTitle = line.substr(i + 2, end - (i + 2));
+				BFont wikiFont(linkFont);
+				wikiFont.SetFace(B_BOLD_FACE | B_UNDERSCORE_FACE);
+				int32 linkStart = view->TextLength();
+				AppendStyled(view, noteTitle, wikiFont, linkColor);
+				int32 linkEnd = view->TextLength();
+				if (outLinks != nullptr)
+					outLinks->push_back({ linkStart, linkEnd, noteTitle });
 				i = end + 2;
 				continue;
 			}
@@ -316,11 +333,12 @@ static void RenderTableBlock(BTextView* target, const std::vector<std::string>& 
 	}
 }
 
-void MarkdownRenderer::RenderToTextView(const std::string& markdown, BTextView* target)
+void MarkdownRenderer::RenderToTextView(const std::string& markdown, BTextView* target, std::vector<WikiLinkSpan>* outLinks)
 {
 	if (target == nullptr)
 		return;
 
+	if (outLinks != nullptr) outLinks->clear();
 	ClearChildImages(target);
 	target->SetText("");
 
@@ -380,36 +398,36 @@ void MarkdownRenderer::RenderToTextView(const std::string& markdown, BTextView* 
 			AppendStyled(target, "│ " + line.substr(2) + "\n", quoteFont, quoteColor);
 		} else if (line.rfind("- [x] ", 0) == 0 || line.rfind("- [X] ", 0) == 0) {
 			AppendStyled(target, "  ☑ ", normalFont, taskDoneColor);
-			RenderInline(target, line.substr(6), normalFont, textColor);
+			RenderInline(target, line.substr(6), normalFont, textColor, outLinks);
 			AppendStyled(target, "\n", normalFont, textColor);
 		} else if (line.rfind("- [ ] ", 0) == 0) {
 			AppendStyled(target, "  ☐ ", normalFont, textColor);
-			RenderInline(target, line.substr(6), normalFont, textColor);
+			RenderInline(target, line.substr(6), normalFont, textColor, outLinks);
 			AppendStyled(target, "\n", normalFont, textColor);
 		} else if (line.rfind("- ", 0) == 0 || line.rfind("* ", 0) == 0) {
 			AppendStyled(target, "  • ", normalFont, textColor);
-			RenderInline(target, line.substr(2), normalFont, textColor);
+			RenderInline(target, line.substr(2), normalFont, textColor, outLinks);
 			AppendStyled(target, "\n", normalFont, textColor);
 		} else if (line.size() >= 3 && std::isdigit(static_cast<unsigned char>(line[0]))) {
 			size_t dEnd = 1;
 			while (dEnd < line.size() && std::isdigit(static_cast<unsigned char>(line[dEnd]))) ++dEnd;
 			if (dEnd + 1 < line.size() && line[dEnd] == '.' && line[dEnd + 1] == ' ') {
 				AppendStyled(target, "  " + line.substr(0, dEnd + 2), normalFont, taskDoneColor);
-				RenderInline(target, line.substr(dEnd + 2), normalFont, textColor);
+				RenderInline(target, line.substr(dEnd + 2), normalFont, textColor, outLinks);
 				AppendStyled(target, "\n", normalFont, textColor);
 			} else {
-				RenderInline(target, line, normalFont, textColor);
+				RenderInline(target, line, normalFont, textColor, outLinks);
 				AppendStyled(target, "\n", normalFont, textColor);
 			}
 		} else if (line.rfind("[^", 0) == 0 && line.find("]: ") != std::string::npos) {
 			size_t sep = line.find("]: ");
 			AppendStyled(target, line.substr(0, sep + 2), quoteFont, codeColor);
-			RenderInline(target, line.substr(sep + 3), quoteFont, quoteColor);
+			RenderInline(target, line.substr(sep + 3), quoteFont, quoteColor, outLinks);
 			AppendStyled(target, "\n", normalFont, textColor);
 		} else if (line == "---" || line == "***") {
 			AppendStyled(target, "────────────────────────────────────\n", normalFont, quoteColor);
 		} else {
-			RenderInline(target, line, normalFont, textColor);
+			RenderInline(target, line, normalFont, textColor, outLinks);
 			AppendStyled(target, "\n", normalFont, textColor);
 		}
 	}

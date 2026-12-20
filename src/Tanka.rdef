@@ -12,12 +12,12 @@ resource file_types message {
 
 resource app_version {
 	major  = 1,
-	middle = 0,
+	middle = 1,
 	minor  = 0,
 	variety = B_APPV_FINAL,
 	internal = 0,
 	short_info = "Tanka",
-	long_info = "Tanka 1.0 - Natywny notatnik Markdown dla Haiku"
+	long_info = "Tanka 1.1 - Natywny notatnik Markdown dla Haiku"
 };
 
 resource(101, "BEOS:ICON") #'VICN' array {

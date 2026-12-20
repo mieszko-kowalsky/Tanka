@@ -3,6 +3,11 @@
 #include <Directory.h>
 #include <FindDirectory.h>
 #include <Path.h>
+#include <algorithm>
+#include <cctype>
+#include <map>
+#include <set>
+#include <sstream>
 
 DatabaseManager::DatabaseManager()
 	: fDb(nullptr)
@@ -295,7 +300,21 @@ std::vector<NoteSummary> DatabaseManager::SearchNotes(int64_t notebookId, const 
 				"ORDER BY pinned DESC, updated_at DESC;", -1, &stmt, nullptr);
 		}
 	} else {
-		std::string ftsQuery = query + "*";
+		std::string ftsQuery;
+		std::istringstream qStream(query);
+		std::string word;
+		while (qStream >> word) {
+			std::string cleanW;
+			for (char ch : word) {
+				if (ch != '"' && ch != '*')
+					cleanW.push_back(ch);
+			}
+			if (!cleanW.empty()) {
+				if (!ftsQuery.empty()) ftsQuery += " OR ";
+				ftsQuery += "\"" + cleanW + "\"*";
+			}
+		}
+		if (ftsQuery.empty()) ftsQuery = "\"\"*";
 		if (notebookId > 0) {
 			sqlite3_prepare_v2(fDb,
 				"SELECT n.id, n.notebook_id, n.title, substr(n.body, 1, 90), COALESCE(n.pinned, 0) FROM notes n "
@@ -329,3 +348,126 @@ std::vector<NoteSummary> DatabaseManager::SearchNotes(int64_t notebookId, const 
 	return res;
 }
 
+
+static std::set<std::string> ExtractTagsFromBody(const std::string& body)
+{
+	std::set<std::string> tags;
+	std::istringstream stream(body);
+	std::string line;
+	bool inCode = false;
+
+	while (std::getline(stream, line)) {
+		if (line.rfind("```", 0) == 0) {
+			inCode = !inCode;
+			continue;
+		}
+		if (inCode)
+			continue;
+
+		for (size_t i = 0; i < line.size(); ++i) {
+			if (line[i] == '#') {
+				// Ignorujemy nagłówki Markdown (# na początku linii po którym jest spacja lub kolejny #)
+				if (i > 0 && !std::isspace(static_cast<unsigned char>(line[i - 1])))
+					continue;
+				if (i + 1 >= line.size() || line[i + 1] == '#' || std::isspace(static_cast<unsigned char>(line[i + 1])))
+					continue;
+
+				size_t end = i + 1;
+				while (end < line.size()) {
+					unsigned char c = static_cast<unsigned char>(line[end]);
+					if (std::isalnum(c) || c == '_' || c == '-' || c >= 0x80)
+						++end;
+					else
+						break;
+				}
+				if (end > i + 1) {
+					std::string tag = line.substr(i + 1, end - (i + 1));
+					for (char& ch : tag) {
+						if (static_cast<unsigned char>(ch) < 0x80)
+							ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+					}
+					tags.insert(tag);
+					i = end - 1;
+				}
+			}
+		}
+	}
+	return tags;
+}
+
+std::vector<TagInfo> DatabaseManager::GetAllTags()
+{
+	std::map<std::string, int32_t> counts;
+	sqlite3_stmt* stmt = nullptr;
+	if (sqlite3_prepare_v2(fDb, "SELECT body FROM notes;", -1, &stmt, nullptr) == SQLITE_OK) {
+		while (sqlite3_step(stmt) == SQLITE_ROW) {
+			const char* b = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
+			if (b != nullptr) {
+				auto noteTags = ExtractTagsFromBody(b);
+				for (const auto& t : noteTags)
+					counts[t]++;
+			}
+		}
+		sqlite3_finalize(stmt);
+	}
+
+	std::vector<TagInfo> res;
+	for (const auto& kv : counts)
+		res.push_back({ kv.first, kv.second });
+	return res;
+}
+
+std::vector<NoteSummary> DatabaseManager::SearchNotesByTag(const std::string& tag)
+{
+	std::vector<NoteSummary> res;
+	sqlite3_stmt* stmt = nullptr;
+	if (sqlite3_prepare_v2(fDb,
+		"SELECT id, notebook_id, title, substr(body, 1, 90), COALESCE(pinned, 0), body FROM notes "
+		"ORDER BY pinned DESC, updated_at DESC;", -1, &stmt, nullptr) != SQLITE_OK)
+		return res;
+
+	std::string needle = tag;
+	for (char& ch : needle) {
+		if (static_cast<unsigned char>(ch) < 0x80)
+			ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+	}
+
+	while (sqlite3_step(stmt) == SQLITE_ROW) {
+		int64_t id = sqlite3_column_int64(stmt, 0);
+		int64_t nbId = sqlite3_column_int64(stmt, 1);
+		const char* title = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2));
+		const char* snip = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
+		bool isPinned = (sqlite3_column_int(stmt, 4) != 0);
+		const char* body = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 5));
+
+		if (body != nullptr) {
+			auto noteTags = ExtractTagsFromBody(body);
+			if (noteTags.count(needle) > 0)
+				res.push_back({ id, nbId, title ? title : "", snip ? snip : "", isPinned });
+		}
+	}
+	sqlite3_finalize(stmt);
+	return res;
+}
+
+std::vector<NoteSummary> DatabaseManager::FindNotesByTitle(const std::string& title)
+{
+	std::vector<NoteSummary> res;
+	sqlite3_stmt* stmt = nullptr;
+	if (sqlite3_prepare_v2(fDb,
+		"SELECT id, notebook_id, title, substr(body, 1, 90), COALESCE(pinned, 0) FROM notes "
+		"WHERE lower(trim(title)) = lower(trim(?)) ORDER BY pinned DESC, updated_at DESC;",
+		-1, &stmt, nullptr) == SQLITE_OK) {
+		sqlite3_bind_text(stmt, 1, title.c_str(), -1, SQLITE_TRANSIENT);
+		while (sqlite3_step(stmt) == SQLITE_ROW) {
+			int64_t id = sqlite3_column_int64(stmt, 0);
+			int64_t nbId = sqlite3_column_int64(stmt, 1);
+			const char* t = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2));
+			const char* s = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
+			bool pin = (sqlite3_column_int(stmt, 4) != 0);
+			res.push_back({ id, nbId, t ? t : "", s ? s : "", pin });
+		}
+		sqlite3_finalize(stmt);
+	}
+	return res;
+}

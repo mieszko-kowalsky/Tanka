@@ -9,11 +9,15 @@
 #include "MarkdownEditorView.h"
 #include "MarkdownRenderer.h"
 #include "NoteItem.h"
+#include "TagItem.h"
 #include "NotebookDialog.h"
 #include "NotebookItem.h"
 #include "VectorIcons.h"
 
 #include <Alert.h>
+#include <Button.h>
+#include <PopUpMenu.h>
+#include <Roster.h>
 #include <Catalog.h>
 
 #undef B_TRANSLATION_CONTEXT
@@ -66,10 +70,15 @@ enum {
 	MSG_IMPORT_TKA = 'imtk',
 	MSG_IMPORT_TKA_DONE = 'imtd',
 	MSG_SELECT_NOTEBOOK = 'slnb',
+	MSG_SELECT_TAG = 'sltg',
 	MSG_SELECT_NOTE = 'seln',
 	MSG_SEARCH = 'srch',
 	MSG_FOCUS_SEARCH = 'fsrc',
 	MSG_CLEAR_SEARCH = 'csrc',
+	MSG_TOGGLE_FIND_BAR = 'tgfb',
+	MSG_FIND_NEXT = 'fdnx',
+	MSG_REPLACE_ONE = 'rpon',
+	MSG_REPLACE_ALL = 'rpal',
 	MSG_CONTENT_CHANGED = 'cchg',
 	MSG_UNDO = 'undo',
 	MSG_REDO = 'redo',
@@ -83,6 +92,9 @@ enum {
 	MSG_MD_CODEBLOCK = 'mdcb',
 	MSG_MD_TASK = 'mdtk',
 	MSG_MD_LINK = 'mdlk',
+	MSG_MD_WIKILINK = 'mdwl',
+	MSG_OPEN_WIKILINK = 'opwl',
+	MSG_OPEN_NOTE_ID = 'opni',
 	MSG_MD_IMAGE = 'mdim',
 	MSG_MD_IMAGE_SELECTED = 'mdis',
 	MSG_MD_TABLE = 'mdtb',
@@ -131,6 +143,143 @@ private:
 	uint32 fWhat;
 };
 
+class PreviewTextView : public BTextView {
+public:
+	PreviewTextView(const char* name, BHandler* target, uint32 wikiMsg)
+		: BTextView(name), fTarget(target), fWikiMsg(wikiMsg) {}
+
+	std::vector<WikiLinkSpan>& Links() { return fLinks; }
+
+	void MouseDown(BPoint where) override
+	{
+		int32 offset = OffsetAt(where);
+		if (offset >= 0 && fTarget != nullptr) {
+			for (const auto& link : fLinks) {
+				if (offset >= link.start && offset <= link.end) {
+					BPoint screenPt = where;
+					ConvertToScreen(&screenPt);
+					BMessage m(fWikiMsg);
+					m.AddString("title", link.title.c_str());
+					m.AddPoint("screen_pt", screenPt);
+					BMessenger(fTarget).SendMessage(&m);
+					return;
+				}
+			}
+		}
+
+		const char* txt = Text();
+		int32 len = TextLength();
+		if (txt != nullptr && offset >= 0 && offset < len) {
+			std::string full(txt, len);
+			int32 start = offset;
+			while (start > 0 && txt[start - 1] != ' ' && txt[start - 1] != '\t'
+				&& txt[start - 1] != '(' && txt[start - 1] != '\n') {
+				--start;
+			}
+			int32 end = offset;
+			while (end < len && txt[end] != ' ' && txt[end] != ')' && txt[end] != '\n') {
+				++end;
+			}
+			std::string token = full.substr(start, end - start);
+			if (token.rfind("http://", 0) == 0 || token.rfind("https://", 0) == 0) {
+				const char* args[] = { token.c_str(), nullptr };
+				be_roster->Launch("text/html", 1, const_cast<char**>(args));
+				return;
+			}
+		}
+		BTextView::MouseDown(where);
+	}
+
+private:
+	BHandler* fTarget;
+	uint32 fWikiMsg;
+	std::vector<WikiLinkSpan> fLinks;
+};
+
+class ClearIconButton : public BView {
+public:
+	ClearIconButton(BTextControl* owner, uint32 clearWhat)
+		: BView(BRect(0, 0, 17, 17), "clear_icon", B_FOLLOW_RIGHT | B_FOLLOW_V_CENTER, B_WILL_DRAW),
+		  fOwner(owner), fClearWhat(clearWhat)
+	{
+		SetViewColor(B_TRANSPARENT_COLOR);
+	}
+
+	void Draw(BRect updateRect) override
+	{
+		BRect b = Bounds();
+		BPoint c((b.left + b.right) * 0.5f, (b.top + b.bottom) * 0.5f);
+		SetFlags(Flags() | B_SUBPIXEL_PRECISE);
+		rgb_color bg = ui_color(B_DOCUMENT_BACKGROUND_COLOR);
+		bool isDark = (bg.red < 128);
+		SetHighColor(isDark ? make_color(95, 105, 118) : make_color(185, 195, 205));
+		FillEllipse(c, 6.5f, 6.5f);
+		SetHighColor(isDark ? make_color(240, 245, 250) : make_color(40, 50, 65));
+		SetPenSize(1.4f);
+		StrokeLine(BPoint(c.x - 2.8f, c.y - 2.8f), BPoint(c.x + 2.8f, c.y + 2.8f));
+		StrokeLine(BPoint(c.x + 2.8f, c.y - 2.8f), BPoint(c.x - 2.8f, c.y + 2.8f));
+	}
+
+	void MouseDown(BPoint where) override
+	{
+		if (fOwner != nullptr) {
+			fOwner->SetText("");
+			Hide();
+			if (Window() != nullptr)
+				Window()->PostMessage(fClearWhat);
+		}
+	}
+
+private:
+	BTextControl* fOwner;
+	uint32 fClearWhat;
+};
+
+class ClearableSearchControl : public BTextControl {
+public:
+	ClearableSearchControl(const char* name, const char* label, BMessage* msg, uint32 clearWhat)
+		: BTextControl(name, label, "", msg)
+	{
+		fClearBtn = new ClearIconButton(this, clearWhat);
+		fClearBtn->Hide();
+		TextView()->AddChild(fClearBtn);
+	}
+
+	void AttachedToWindow() override
+	{
+		BTextControl::AttachedToWindow();
+		RepositionClearBtn();
+	}
+
+	void FrameResized(float w, float h) override
+	{
+		BTextControl::FrameResized(w, h);
+		RepositionClearBtn();
+	}
+
+	void UpdateClearVisibility()
+	{
+		RepositionClearBtn();
+		const char* txt = Text();
+		bool hasText = (txt != nullptr && txt[0] != '\0');
+		if (hasText && fClearBtn->IsHidden())
+			fClearBtn->Show();
+		else if (!hasText && !fClearBtn->IsHidden())
+			fClearBtn->Hide();
+	}
+
+private:
+	void RepositionClearBtn()
+	{
+		BRect tvBounds = TextView()->Bounds();
+		float y = (tvBounds.Height() - 17.0f) * 0.5f;
+		if (y < 0.0f) y = 0.0f;
+		fClearBtn->MoveTo(tvBounds.right - 20.0f, y);
+	}
+
+	ClearIconButton* fClearBtn;
+};
+
 TankaWindow::TankaWindow()
 	: BWindow(BRect(50, 50, 1380, 840), "Tanka", B_TITLED_WINDOW, B_QUIT_ON_WINDOW_CLOSE),
 	  fCurrentNotebookId(0),
@@ -138,6 +287,9 @@ TankaWindow::TankaWindow()
 	  fLoading(false),
 	  fViewMode(VIEW_SPLIT),
 	  fFormatBar(nullptr),
+	  fFindBar(nullptr),
+	  fFindInput(nullptr),
+	  fReplaceInput(nullptr),
 	  fUndoMenuItem(nullptr),
 	  fRedoMenuItem(nullptr),
 	  fExportPanel(nullptr),
@@ -214,6 +366,8 @@ BMenuBar* TankaWindow::BuildMenuBar()
 		VectorIcons::Create(VICON_SEARCH, 16), 'F'));
 	editMenu->AddItem(new IconMenuItem(B_TRANSLATE("Clear search"), new BMessage(MSG_CLEAR_SEARCH),
 		VectorIcons::Create(VICON_CLEAR, 16)));
+	editMenu->AddItem(new IconMenuItem(B_TRANSLATE("Find & Replace in note…"), new BMessage(MSG_TOGGLE_FIND_BAR),
+		VectorIcons::Create(VICON_SEARCH, 16), 'H'));
 	editMenu->AddSeparatorItem();
 	editMenu->AddItem(new IconMenuItem(B_TRANSLATE("Editor settings…"), new BMessage(MSG_EDITOR_SETTINGS),
 		VectorIcons::Create(VICON_SETTINGS, 16), ','));
@@ -327,6 +481,8 @@ BPrivate::BToolBar* TankaWindow::BuildFormatBar()
 	formatBar->AddSeparator();
 	formatBar->AddAction(MSG_MD_TABLE, this, VectorIcons::Create(VICON_MD_TABLE, 20),
 		B_TRANSLATE("Insert Markdown table"));
+	formatBar->AddAction(MSG_MD_WIKILINK, this, VectorIcons::Create(VICON_MD_WIKILINK, 20),
+		B_TRANSLATE("Note link ([[Note title]])"));
 	formatBar->AddAction(MSG_MD_LINK, this, VectorIcons::Create(VICON_MD_LINK, 20),
 		B_TRANSLATE("Link ([label](https://...))"));
 	formatBar->AddAction(MSG_MD_IMAGE, this, VectorIcons::Create(VICON_MD_IMAGE, 20),
@@ -355,9 +511,17 @@ void TankaWindow::BuildLayout()
 	BScrollView* nbScroll = new BScrollView("nb_scroll", fNotebooksList, 0, false, true, B_NO_BORDER);
 	nbScroll->SetExplicitMinSize(BSize(155, 100));
 
+	BStringView* tagsHeader = new BStringView("tags_hdr", B_TRANSLATE("  TAGS"));
+	tagsHeader->SetFont(&hdrFont);
+	fTagsList = new BListView("tags_list", B_SINGLE_SELECTION_LIST, B_WILL_DRAW | B_NAVIGABLE);
+	fTagsList->SetSelectionMessage(new BMessage(MSG_SELECT_TAG));
+	BScrollView* tagsScroll = new BScrollView("tags_scroll", fTagsList, 0, false, true, B_NO_BORDER);
+	tagsScroll->SetExplicitMinSize(BSize(155, 70));
+
 	// Kolumna 2: Wyszukiwarka i karty notatek
-	fSearchBox = new BTextControl("search", B_TRANSLATE("Search:"), "", new BMessage(MSG_SEARCH));
+	fSearchBox = new ClearableSearchControl("search", B_TRANSLATE("Search:"), new BMessage(MSG_SEARCH), MSG_CLEAR_SEARCH);
 	fSearchBox->SetModificationMessage(new BMessage(MSG_SEARCH));
+	fSearchBox->TextView()->SetInsets(2, 2, 22, 2);
 
 	fNotesList = new NotesListView("notes_list", fDb, MSG_PIN_NOTE, MSG_DUP_NOTE, MSG_MOVE_NOTE, MSG_EXPORT_SINGLE_NOTE, MSG_DEL_NOTE);
 	fNotesList->SetSelectionMessage(new BMessage(MSG_SELECT_NOTE));
@@ -373,13 +537,40 @@ void TankaWindow::BuildLayout()
 
 	fFormatBar = BuildFormatBar();
 
+	fFindInput = new BTextControl("find_in", B_TRANSLATE("Find:"), "", new BMessage(MSG_FIND_NEXT));
+	fReplaceInput = new BTextControl("repl_in", B_TRANSLATE("Replace:"), "", new BMessage(MSG_REPLACE_ONE));
+	fFindInput->SetTarget(this);
+	fReplaceInput->SetTarget(this);
+	fFindInput->TextView()->SetFlags(fFindInput->TextView()->Flags() | B_NAVIGABLE);
+	fReplaceInput->TextView()->SetFlags(fReplaceInput->TextView()->Flags() | B_NAVIGABLE);
+	BButton* findNextBtn = new BButton("find_next", B_TRANSLATE("Next"), new BMessage(MSG_FIND_NEXT));
+	BButton* replOneBtn = new BButton("repl_one", B_TRANSLATE("Replace"), new BMessage(MSG_REPLACE_ONE));
+	BButton* replAllBtn = new BButton("repl_all", B_TRANSLATE("Replace all"), new BMessage(MSG_REPLACE_ALL));
+	BButton* closeFindBtn = new BButton("close_find", "×", new BMessage(MSG_TOGGLE_FIND_BAR));
+	findNextBtn->SetFlags(findNextBtn->Flags() | B_NAVIGABLE);
+	replOneBtn->SetFlags(replOneBtn->Flags() | B_NAVIGABLE);
+	replAllBtn->SetFlags(replAllBtn->Flags() | B_NAVIGABLE);
+	closeFindBtn->SetFlags(closeFindBtn->Flags() | B_NAVIGABLE);
+	closeFindBtn->SetExplicitMaxSize(BSize(28, 24));
+
+	fFindBar = new BView("find_bar", B_WILL_DRAW);
+	BLayoutBuilder::Group<>(fFindBar, B_HORIZONTAL, 6)
+		.SetInsets(8, 4, 8, 4)
+		.Add(fFindInput, 1.0f)
+		.Add(findNextBtn)
+		.Add(fReplaceInput, 1.0f)
+		.Add(replOneBtn)
+		.Add(replAllBtn)
+		.Add(closeFindBtn);
+	fFindBar->Hide();
+
 	fBodyEdit = new MarkdownEditorView("body", this, MSG_CONTENT_CHANGED);
 	fBodyEdit->SetInsets(10, 12, 14, 12);
 	fLineNumbers = new LineNumberView(fBodyEdit);
 	fBodyEdit->SetGutterView(fLineNumbers);
 	fBodyScroll = new BScrollView("body_scroll", fBodyEdit, 0, false, true, B_NO_BORDER);
 
-	fPreviewView = new BTextView("preview");
+	fPreviewView = new PreviewTextView("preview", this, MSG_OPEN_WIKILINK);
 	fPreviewView->SetWordWrap(true);
 	fPreviewView->MakeEditable(false);
 	fPreviewView->SetStylable(true);
@@ -406,7 +597,10 @@ void TankaWindow::BuildLayout()
 		.AddGroup(B_VERTICAL, 4, fSettings.colWeight0)
 			.AddStrut(6)
 			.Add(nbHeader)
-			.Add(nbScroll)
+			.Add(nbScroll, 0.65f)
+			.Add(new BSeparatorView(B_HORIZONTAL))
+			.Add(tagsHeader)
+			.Add(tagsScroll, 0.35f)
 		.End()
 		.AddGroup(B_VERTICAL, 6, fSettings.colWeight1)
 			.AddStrut(6)
@@ -419,6 +613,7 @@ void TankaWindow::BuildLayout()
 		.AddGroup(B_VERTICAL, 0, fSettings.colWeight2)
 			.Add(fTitleEdit)
 			.Add(fFormatBar)
+			.Add(fFindBar)
 			.Add(new BSeparatorView(B_HORIZONTAL))
 			.Add(fEditorSplit)
 			.Add(new BSeparatorView(B_HORIZONTAL))
@@ -444,6 +639,7 @@ void TankaWindow::ApplyModernTheme()
 	rgb_color previewBg = isDark ? tint_color(baseBg, 1.06f) : tint_color(baseBg, 0.98f);
 
 	fNotebooksList->SetViewColor(sidebarBg);
+	fTagsList->SetViewColor(sidebarBg);
 	fNotesList->SetViewColor(cardsListBg);
 
 	BFont titleFont(be_bold_font);
@@ -552,7 +748,8 @@ void TankaWindow::UpdatePreview()
 	fullMd += fTitleEdit->Text();
 	fullMd += "\n---\n";
 	fullMd += fBodyEdit->Text();
-	MarkdownRenderer::RenderToTextView(fullMd, fPreviewView);
+	auto* pv = dynamic_cast<PreviewTextView*>(fPreviewView);
+	MarkdownRenderer::RenderToTextView(fullMd, fPreviewView, pv ? &pv->Links() : nullptr);
 }
 
 void TankaWindow::WrapSelection(const char* prefix, const char* suffix)
@@ -577,6 +774,18 @@ void TankaWindow::PrefixLine(const char* prefix)
 	int32 lineOffset = fBodyEdit->OffsetAt(line);
 	fBodyEdit->Insert(lineOffset, prefix, strlen(prefix));
 	fBodyEdit->MakeFocus(true);
+}
+
+void TankaWindow::DispatchMessage(BMessage* message, BHandler* handler)
+{
+	if (message->what == B_KEY_DOWN && fFindBar != nullptr && !fFindBar->IsHidden()) {
+		int8 key = 0;
+		if (message->FindInt8("byte", &key) == B_OK && key == B_ESCAPE) {
+			PostMessage(MSG_TOGGLE_FIND_BAR);
+			return;
+		}
+	}
+	BWindow::DispatchMessage(message, handler);
 }
 
 void TankaWindow::MessageReceived(BMessage* msg)
@@ -858,15 +1067,48 @@ void TankaWindow::MessageReceived(BMessage* msg)
 			break;
 		}
 		case MSG_SELECT_NOTEBOOK: {
-			SaveCurrentNote();
+			if (fLoading)
+				break;
 			int32 idx = fNotebooksList->CurrentSelection();
 			if (idx >= 0) {
+				SaveCurrentNote();
 				auto* item = dynamic_cast<NotebookItem*>(fNotebooksList->ItemAt(idx));
 				if (item != nullptr) {
+					fCurrentTag.clear();
+					fTagsList->SetSelectionMessage(nullptr);
+					fTagsList->DeselectAll();
+					fTagsList->SetSelectionMessage(new BMessage(MSG_SELECT_TAG));
 					fCurrentNotebookId = item->Id();
 					ReloadNotes(fSearchBox->Text());
-					if (fNotesList->CountItems() > 0)
+					if (fNotesList->CountItems() > 0) {
 						fNotesList->Select(0);
+						auto* firstNote = dynamic_cast<NoteItem*>(fNotesList->ItemAt(0));
+						if (firstNote != nullptr)
+							LoadNote(firstNote->Id());
+					}
+				}
+			}
+			break;
+		}
+		case MSG_SELECT_TAG: {
+			if (fLoading)
+				break;
+			int32 idx = fTagsList->CurrentSelection();
+			if (idx >= 0) {
+				SaveCurrentNote();
+				auto* item = dynamic_cast<TagItem*>(fTagsList->ItemAt(idx));
+				if (item != nullptr) {
+					fCurrentTag = item->TagName();
+					fNotebooksList->SetSelectionMessage(nullptr);
+					fNotebooksList->DeselectAll();
+					fNotebooksList->SetSelectionMessage(new BMessage(MSG_SELECT_NOTEBOOK));
+					ReloadNotes("");
+					if (fNotesList->CountItems() > 0) {
+						fNotesList->Select(0);
+						auto* firstNote = dynamic_cast<NoteItem*>(fNotesList->ItemAt(0));
+						if (firstNote != nullptr)
+							LoadNote(firstNote->Id());
+					}
 				}
 			}
 			break;
@@ -882,14 +1124,102 @@ void TankaWindow::MessageReceived(BMessage* msg)
 			break;
 		}
 		case MSG_SEARCH:
+			static_cast<ClearableSearchControl*>(fSearchBox)->UpdateClearVisibility();
 			SaveCurrentNote();
+			if (fSearchBox->Text()[0] != '\0' && !fCurrentTag.empty()) {
+				fCurrentTag.clear();
+				fTagsList->SetSelectionMessage(nullptr);
+				fTagsList->DeselectAll();
+				fTagsList->SetSelectionMessage(new BMessage(MSG_SELECT_TAG));
+			}
 			ReloadNotes(fSearchBox->Text());
 			break;
 		case MSG_FOCUS_SEARCH:
 			fSearchBox->MakeFocus(true);
 			break;
+		case MSG_TOGGLE_FIND_BAR: {
+			if (fFindBar->IsHidden()) {
+				fFindBar->Show();
+				fFindInput->MakeFocus(true);
+			} else {
+				fFindBar->Hide();
+				fBodyEdit->SetSearchHighlight(-1, -1);
+				fBodyEdit->MakeFocus(true);
+			}
+			break;
+		}
+		case MSG_FIND_NEXT: {
+			BString needle(fFindInput->Text());
+			if (needle.IsEmpty())
+				break;
+			BString haystack(fBodyEdit->Text());
+			int32 s = 0, e = 0;
+			fBodyEdit->GetSelection(&s, &e);
+			int32 found = haystack.IFindFirst(needle, e);
+			if (found < 0)
+				found = haystack.IFindFirst(needle, 0);
+			if (found >= 0) {
+				fBodyEdit->Select(found, found + needle.Length());
+				fBodyEdit->SetSearchHighlight(found, found + needle.Length());
+				fBodyEdit->ScrollToOffset(found);
+			} else {
+				fBodyEdit->SetSearchHighlight(-1, -1);
+			}
+			break;
+		}
+		case MSG_REPLACE_ONE: {
+			BString needle(fFindInput->Text());
+			if (needle.IsEmpty())
+				break;
+			int32 s = 0, e = 0;
+			fBodyEdit->GetSelection(&s, &e);
+			BString haystack(fBodyEdit->Text());
+			BString selected;
+			if (e > s)
+				haystack.CopyInto(selected, s, e - s);
+			if (selected.ICompare(needle) != 0) {
+				int32 found = haystack.IFindFirst(needle, s);
+				if (found < 0)
+					found = haystack.IFindFirst(needle, 0);
+				if (found >= 0) {
+					s = found;
+					e = found + needle.Length();
+					selected = needle;
+				}
+			}
+			if (selected.ICompare(needle) == 0) {
+				fBodyEdit->ReplaceRangeWithUndo(s, e, fReplaceInput->Text());
+			}
+			PostMessage(MSG_FIND_NEXT);
+			break;
+		}
+		case MSG_REPLACE_ALL: {
+			BString needle(fFindInput->Text());
+			if (needle.IsEmpty())
+				break;
+			BString haystack(fBodyEdit->Text());
+			BString repl(fReplaceInput->Text());
+			haystack.IReplaceAll(needle.String(), repl.String());
+			fBodyEdit->ReplaceAllWithUndo(haystack.String());
+			fBodyEdit->SetSearchHighlight(-1, -1);
+			SaveCurrentNote();
+			break;
+		}
 		case MSG_CLEAR_SEARCH:
+			fSearchBox->SetModificationMessage(nullptr);
 			fSearchBox->SetText("");
+			fSearchBox->SetModificationMessage(new BMessage(MSG_SEARCH));
+			static_cast<ClearableSearchControl*>(fSearchBox)->UpdateClearVisibility();
+			if (!fCurrentTag.empty()) {
+				fCurrentTag.clear();
+				fTagsList->SetSelectionMessage(nullptr);
+				fTagsList->DeselectAll();
+				fTagsList->SetSelectionMessage(new BMessage(MSG_SELECT_TAG));
+			}
+			fCurrentNotebookId = 0;
+			fNotebooksList->SetSelectionMessage(nullptr);
+			fNotebooksList->Select(0);
+			fNotebooksList->SetSelectionMessage(new BMessage(MSG_SELECT_NOTEBOOK));
 			ReloadNotes("");
 			break;
 		case MSG_CONTENT_CHANGED: {
@@ -972,6 +1302,83 @@ void TankaWindow::MessageReceived(BMessage* msg)
 		case MSG_MD_TASK:
 			PrefixLine("- [ ] ");
 			break;
+		case MSG_MD_WIKILINK:
+			WrapSelection("[[", "]]");
+			break;
+		case MSG_OPEN_WIKILINK: {
+			const char* title = nullptr;
+			if (msg->FindString("title", &title) == B_OK && title != nullptr && title[0] != '\0') {
+				SaveCurrentNote();
+				auto matches = fDb.FindNotesByTitle(title);
+				if (matches.size() > 1) {
+					BPopUpMenu* pickMenu = new BPopUpMenu("pick_note", false, false);
+					for (const auto& m : matches) {
+						BString label;
+						label.SetToFormat("%s  [%s]", m.title.c_str(), fDb.GetNotebookName(m.notebookId).c_str());
+						BMessage* openMsg = new BMessage(MSG_OPEN_NOTE_ID);
+						openMsg->AddInt64("note_id", m.id);
+						pickMenu->AddItem(new IconMenuItem(label.String(), openMsg,
+							VectorIcons::Create(VICON_NEW_NOTE, 16)));
+					}
+					pickMenu->SetTargetForItems(this);
+					BPoint pt;
+					if (msg->FindPoint("screen_pt", &pt) != B_OK)
+						pt = Frame().LeftTop() + BPoint(300, 200);
+					pickMenu->Go(pt, true, true, true);
+					break;
+				}
+
+				int64_t targetId = matches.empty() ? -1 : matches[0].id;
+				if (targetId < 0) {
+					int64_t targetNb = fCurrentNotebookId;
+					if (targetNb <= 0) {
+						auto nbs = fDb.GetNotebooks();
+						targetNb = nbs.empty() ? fDb.CreateNotebook(B_TRANSLATE("General")) : nbs[0].id;
+					}
+					targetId = fDb.CreateNote(targetNb, title, "");
+				}
+				if (targetId > 0) {
+					BMessage openMsg(MSG_OPEN_NOTE_ID);
+					openMsg.AddInt64("note_id", targetId);
+					PostMessage(&openMsg);
+				}
+			}
+			break;
+		}
+		case MSG_OPEN_NOTE_ID: {
+			int64_t targetId = -1;
+			if (msg->FindInt64("note_id", &targetId) == B_OK && targetId > 0) {
+				NoteData targetData;
+				if (fDb.GetNote(targetId, targetData)) {
+					fLoading = true;
+					fCurrentTag.clear();
+					fTagsList->SetSelectionMessage(nullptr);
+					fTagsList->DeselectAll();
+					fTagsList->SetSelectionMessage(new BMessage(MSG_SELECT_TAG));
+
+					fCurrentNotebookId = targetData.notebookId;
+					fNotebooksList->SetSelectionMessage(nullptr);
+					ReloadNotebooks(targetData.notebookId);
+					fNotebooksList->SetSelectionMessage(new BMessage(MSG_SELECT_NOTEBOOK));
+
+					fSearchBox->SetModificationMessage(nullptr);
+					fSearchBox->SetText(targetData.title.c_str());
+					fSearchBox->SetModificationMessage(new BMessage(MSG_SEARCH));
+					static_cast<ClearableSearchControl*>(fSearchBox)->UpdateClearVisibility();
+
+					fNotesList->SetSelectionMessage(nullptr);
+					for (int32 i = fNotesList->CountItems() - 1; i >= 0; --i)
+						delete fNotesList->RemoveItem(i);
+					fNotesList->AddItem(new NoteItem(targetData.id, targetData.notebookId, targetData.title, ""));
+					fNotesList->Select(0);
+					fNotesList->SetSelectionMessage(new BMessage(MSG_SELECT_NOTE));
+
+					fLoading = false;
+					LoadNote(targetId);
+				}
+			}
+			break;
+		}
 		case MSG_MD_LINK:
 			WrapSelection("[", "](https://)");
 			break;
@@ -1070,6 +1477,26 @@ void TankaWindow::DeleteCurrentNote()
 		fNotesList->Select(0);
 }
 
+void TankaWindow::ReloadTags()
+{
+	if (fTagsList == nullptr)
+		return;
+	fTagsList->SetSelectionMessage(nullptr);
+	for (int32 i = fTagsList->CountItems() - 1; i >= 0; --i)
+		delete fTagsList->RemoveItem(i);
+
+	auto tags = fDb.GetAllTags();
+	int32 reselectIdx = -1;
+	for (const auto& t : tags) {
+		fTagsList->AddItem(new TagItem(t.name, t.count));
+		if (!fCurrentTag.empty() && t.name == fCurrentTag)
+			reselectIdx = fTagsList->CountItems() - 1;
+	}
+	if (reselectIdx >= 0)
+		fTagsList->Select(reselectIdx);
+	fTagsList->SetSelectionMessage(new BMessage(MSG_SELECT_TAG));
+}
+
 void TankaWindow::ReloadNotebooks(int64_t selectId)
 {
 	for (int32 i = fNotebooksList->CountItems() - 1; i >= 0; --i)
@@ -1085,6 +1512,7 @@ void TankaWindow::ReloadNotebooks(int64_t selectId)
 			selectIndex = fNotebooksList->CountItems() - 1;
 	}
 	fNotebooksList->Select(selectIndex);
+	ReloadTags();
 }
 
 void TankaWindow::ReloadNotes(const char* query)
@@ -1092,7 +1520,7 @@ void TankaWindow::ReloadNotes(const char* query)
 	for (int32 i = fNotesList->CountItems() - 1; i >= 0; --i)
 		delete fNotesList->RemoveItem(i);
 
-	auto notes = fDb.SearchNotes(fCurrentNotebookId, query ? query : "");
+	auto notes = !fCurrentTag.empty() ? fDb.SearchNotesByTag(fCurrentTag) : fDb.SearchNotes(fCurrentNotebookId, query ? query : "");
 	for (const auto& note : notes)
 		fNotesList->AddItem(new NoteItem(note.id, note.notebookId, note.title, note.snippet, note.pinned));
 }
@@ -1119,4 +1547,5 @@ void TankaWindow::SaveCurrentNote()
 
 	fDb.UpdateNote(fCurrentNoteId, fTitleEdit->Text(), fBodyEdit->Text());
 	UpdatePreview();
+	ReloadTags();
 }

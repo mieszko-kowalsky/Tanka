@@ -23,11 +23,14 @@ public:
 	void SetEditorStyle(const BFont& font, rgb_color bgColor);
 	void SetPlainTextAndHighlight(const char* text);
 	void HighlightSyntax();
+	void SetSearchHighlight(int32 start, int32 end);
 
 	bool CanUndoAction() const { return fHistoryIndex > 0; }
 	bool CanRedoAction() const { return fHistoryIndex + 1 < static_cast<int32>(fHistory.size()); }
 	void PerformUndo();
 	void PerformRedo();
+	void ReplaceRangeWithUndo(int32 start, int32 end, const char* replacement);
+	void ReplaceAllWithUndo(const char* newText);
 
 protected:
 	void InsertText(const char* text, int32 length, int32 offset,
@@ -43,6 +46,8 @@ private:
 	uint32 fChangeMsg;
 	bool fSuppressNotify;
 	BFont fBaseFont;
+	int32 fSearchStart;
+	int32 fSearchEnd;
 	rgb_color fBgColor;
 
 	std::vector<EditorSnapshot> fHistory;

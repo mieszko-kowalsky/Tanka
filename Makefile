@@ -12,6 +12,7 @@ SRCS = \
 	src/MarkdownRenderer.cpp \
 	src/MarkdownEditorView.cpp \
 	src/NoteItem.cpp \
+	src/TagItem.cpp \
 	src/NotebookItem.cpp \
 	src/NotebookDialog.cpp \
 	src/AboutWindow.cpp \

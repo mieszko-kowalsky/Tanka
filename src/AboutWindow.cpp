@@ -73,7 +73,7 @@ AboutWindow::AboutWindow()
 	titleFont.SetSize(be_plain_font->Size() * 1.5f);
 	titleView->SetFont(&titleFont);
 
-	BStringView* verView = new BStringView("ver", B_TRANSLATE("Version 1.0"));
+	BStringView* verView = new BStringView("ver", B_TRANSLATE("Version 1.1"));
 	BFont verFont(be_bold_font);
 	verView->SetFont(&verFont);
 

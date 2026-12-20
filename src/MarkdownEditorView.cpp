@@ -18,7 +18,9 @@ MarkdownEditorView::MarkdownEditorView(const char* name, BHandler* target, uint3
 	  fSuppressNotify(false),
 	  fBaseFont(be_fixed_font),
 	  fBgColor(ui_color(B_DOCUMENT_BACKGROUND_COLOR)),
-	  fHistoryIndex(-1)
+	  fHistoryIndex(-1),
+	  fSearchStart(-1),
+	  fSearchEnd(-1)
 {
 	SetStylable(true);
 	SetWordWrap(true);
@@ -85,6 +87,34 @@ void MarkdownEditorView::ApplySnapshot(const EditorSnapshot& snap)
 		BMessenger(fTarget).SendMessage(fChangeMsg);
 }
 
+void MarkdownEditorView::ReplaceRangeWithUndo(int32 start, int32 end, const char* replacement)
+{
+	fSuppressNotify = true;
+	BTextView::DeleteText(start, end);
+	int32 len = replacement ? static_cast<int32>(strlen(replacement)) : 0;
+	if (len > 0)
+		BTextView::InsertText(replacement, len, start, nullptr);
+	Select(start, start + len);
+	fSuppressNotify = false;
+
+	HighlightSyntax();
+	RecordSnapshot();
+	if (fTarget != nullptr)
+		BMessenger(fTarget).SendMessage(fChangeMsg);
+}
+
+void MarkdownEditorView::ReplaceAllWithUndo(const char* newText)
+{
+	fSuppressNotify = true;
+	SetText(newText ? newText : "");
+	fSuppressNotify = false;
+
+	HighlightSyntax();
+	RecordSnapshot();
+	if (fTarget != nullptr)
+		BMessenger(fTarget).SendMessage(fChangeMsg);
+}
+
 void MarkdownEditorView::PerformUndo()
 {
 	if (CanUndoAction()) {
@@ -131,10 +161,15 @@ void MarkdownEditorView::InsertText(const char* text, int32 length, int32 offset
 			BTextView::InsertText("`", 1, afterPos, nullptr);
 			Select(afterPos, afterPos);
 		}
-		// 3. Nawiasy [ oraz (
+		// 3. Nawiasy [ (w tym [[ -> [[]]) oraz (
 		else if (ch == '[') {
-			BTextView::InsertText("]", 1, afterPos, nullptr);
-			Select(afterPos, afterPos);
+			if (afterPos >= 2 && buf[afterPos - 2] == '[' && afterPos < total && buf[afterPos] == ']') {
+				BTextView::InsertText("]", 1, afterPos, nullptr);
+				Select(afterPos, afterPos);
+			} else {
+				BTextView::InsertText("]", 1, afterPos, nullptr);
+				Select(afterPos, afterPos);
+			}
 		} else if (ch == '(') {
 			BTextView::InsertText(")", 1, afterPos, nullptr);
 			Select(afterPos, afterPos);
@@ -221,6 +256,13 @@ void MarkdownEditorView::DeleteText(int32 fromOffset, int32 toOffset)
 		if (fTarget != nullptr)
 			BMessenger(fTarget).SendMessage(fChangeMsg);
 	}
+}
+
+void MarkdownEditorView::SetSearchHighlight(int32 start, int32 end)
+{
+	fSearchStart = start;
+	fSearchEnd = end;
+	HighlightSyntax();
 }
 
 void MarkdownEditorView::HighlightSyntax()
@@ -335,6 +377,28 @@ void MarkdownEditorView::HighlightSyntax()
 						continue;
 					}
 				}
+				// Tagi #nazwa w linii
+				if (buf[i] == '#' && (i == pos || buf[i - 1] == ' ' || buf[i - 1] == '\t')
+					&& i + 1 < lineEnd && buf[i + 1] != '#' && buf[i + 1] != ' ') {
+					int32 tEnd = i + 1;
+					while (tEnd < lineEnd && buf[tEnd] != ' ' && buf[tEnd] != '\t'
+						&& buf[tEnd] != ',' && buf[tEnd] != '.') {
+						++tEnd;
+					}
+					SetFontAndColor(i, tEnd, &boldFont, B_FONT_ALL, &quoteCol);
+					i = tEnd - 1;
+					continue;
+				}
+				// Linki wiki [[Tytuł notatki]]
+				if (i + 1 < lineEnd && buf[i] == '[' && buf[i + 1] == '[') {
+					int32 end = i + 2;
+					while (end + 1 < lineEnd && !(buf[end] == ']' && buf[end + 1] == ']')) ++end;
+					if (end + 1 < lineEnd) {
+						SetFontAndColor(i, end + 2, &boldFont, B_FONT_ALL, &linkCol);
+						i = end + 1;
+						continue;
+					}
+				}
 				if (buf[i] == '[') {
 					int32 closeBracket = i + 1;
 					while (closeBracket < lineEnd && buf[closeBracket] != ']') ++closeBracket;
@@ -370,6 +434,13 @@ void MarkdownEditorView::HighlightSyntax()
 		}
 
 		pos = lineEnd + 1;
+	}
+
+	if (fSearchStart >= 0 && fSearchEnd > fSearchStart && fSearchEnd <= totalLen) {
+		rgb_color matchCol = isDark ? make_color(255, 130, 90) : make_color(210, 40, 40);
+		BFont matchFont(boldFont);
+		matchFont.SetFace(B_BOLD_FACE | B_UNDERSCORE_FACE);
+		SetFontAndColor(fSearchStart, fSearchEnd, &matchFont, B_FONT_ALL, &matchCol);
 	}
 }
 

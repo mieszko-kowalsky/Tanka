@@ -35,6 +35,7 @@ public:
 	~TankaWindow() override;
 
 	void MessageReceived(BMessage* msg) override;
+	void DispatchMessage(BMessage* message, BHandler* handler) override;
 
 private:
 	void BuildLayout();
@@ -51,6 +52,7 @@ private:
 	void PrefixLine(const char* prefix);
 
 	void ReloadNotebooks(int64_t selectId = -1);
+	void ReloadTags();
 	void ReloadNotes(const char* query = "");
 	void LoadNote(int64_t id);
 	void SaveCurrentNote();
@@ -59,6 +61,7 @@ private:
 	DatabaseManager fDb;
 	AppSettings fSettings;
 	int64_t fCurrentNotebookId;
+	std::string fCurrentTag;
 	int64_t fCurrentNoteId;
 	bool fLoading;
 	ViewMode fViewMode;
@@ -66,11 +69,15 @@ private:
 	BMenuBar* fMenuBar;
 	BPrivate::BToolBar* fToolBar;
 	BPrivate::BToolBar* fFormatBar;
+	BView* fFindBar;
+	BTextControl* fFindInput;
+	BTextControl* fReplaceInput;
 	BMenuItem* fUndoMenuItem;
 	BMenuItem* fRedoMenuItem;
 	BSplitView* fMainSplit;
 	BSplitView* fEditorSplit;
 	NotebooksListView* fNotebooksList;
+	BListView* fTagsList;
 	BFilePanel* fExportPanel;
 	BFilePanel* fTkaSavePanel;
 	BFilePanel* fTkaOpenPanel;

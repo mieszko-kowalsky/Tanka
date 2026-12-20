@@ -237,6 +237,14 @@ BBitmap* VectorIcons::Create(VectorIconType type, float size)
 			view->StrokeLine(BPoint(mid - 0.5f, r - 4), BPoint(r - 3.5f, m + 4));
 			break;
 		}
+		case VICON_MD_WIKILINK: {
+			BFont f(be_bold_font);
+			f.SetSize(s * 0.56f);
+			view->SetFont(&f);
+			view->SetHighColor(make_color(79, 209, 197));
+			view->DrawString("[[]]", BPoint(s * 0.08f, s * 0.74f));
+			break;
+		}
 		case VICON_MD_LINK: {
 			view->SetHighColor(make_color(79, 209, 197));
 			view->SetPenSize(1.8f);
