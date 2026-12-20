@@ -1,4 +1,4 @@
-1	pl	application/x-vnd.Tanka	4179882419
+1	pl	application/x-vnd.Tanka	1555416923
 Edit	TankaWindow		Edycja
   Lines: %d   |   Words: %d   |   Characters: %d	TankaWindow		  Linie: %d   |   Słowa: %d   |   Znaki: %d
 Error while saving .tka file.	TankaWindow		Błąd podczas zapisywania pliku .tka.
@@ -8,9 +8,11 @@ Code block (``` ... ```)	TankaWindow		Blok kodu (``` ... ```)
 Quit	TankaWindow		Zakończ
 Help	TankaWindow		Pomoc
 Blockquote (> text)	TankaWindow		Cytat (> tekst)
+Author: Mieszko Kowalsky <mieszko.kowalsky@gmail.com>	AboutWindow		Autor: Mieszko Kowalsky <mieszko.kowalsky@gmail.com>
 Are you sure you want to delete this notebook along with all its notes?	TankaWindow		Czy na pewno chcesz usunąć ten notatnik wraz ze wszystkimi jego notatkami?
 Cancel	NotebookDialog		Anuluj
 Export notebook to .md…	TankaWindow		Eksportuj notatnik do .md…
+Version 1.0	AboutWindow		Wersja 1.0
 Database: ~/config/settings/Tanka/tanka.db	AboutWindow		Baza: ~/config/settings/Tanka/tanka.db
 About Tanka	AboutWindow		O programie Tanka
 New notebook…	TankaWindow		Nowy notatnik…
@@ -73,7 +75,6 @@ Delete note (Alt+D)	TankaWindow		Usuń notatkę (Alt+D)
 Editor settings…	TankaWindow		Ustawienia edytora…
 Saved notes to .tka archive: %d	TankaWindow		Zapisano notatek w archiwum .tka: %d
 File	TankaWindow		Plik
-Version 0.9	AboutWindow		Wersja 0.9
 Undo	TankaWindow		Cofnij
 Highlight (==text==)	TankaWindow		Wyróżnienie (==tekst==)
 Select image file	TankaWindow		Wybierz plik obrazu

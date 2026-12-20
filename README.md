@@ -41,7 +41,7 @@ Building a Haiku Package (.hpkg)
 The repository includes an automated packaging script that compiles the binary, embeds the vector icon, builds localization catalogs, and generates an installable .hpkg file:
 sh
 ./build_package.sh
-pkgman install ~/tanka-0.7.0-1-x86_64.hpkg
+pkgman install ~/tanka-1.0.0-1-x86_64.hpkg
 Używaj kodu z rozwagą.
 
 Data Storage

@@ -4,7 +4,7 @@ set -e
 APP_NAME="Tanka"
 PKG_NAME="tanka"
 APP_SIG="x-vnd.Tanka"
-VERSION="0.9.0"
+VERSION="1.0.0"
 REVISION="1"
 ARCH="x86_64"
 
@@ -56,13 +56,13 @@ version         ${VERSION}-${REVISION}
 architecture    ${ARCH}
 summary         "Native Markdown notebook for Haiku"
 description     "Tanka is a lightweight, native Markdown notebook for Haiku powered by SQLite FTS5 full-text search."
-packager        "Haiku User <user@haiku-os.org>"
-vendor          "Haiku User"
+packager        "Mieszko Kowalsky <mieszko.kowalsky@gmail.com>"
+vendor          "Mieszko Kowalsky"
 licenses {
     "MIT"
 }
 copyrights {
-    "2026 Tanka Authors"
+    "2026 Mieszko Kowalsky"
 }
 provides {
     ${PKG_NAME} = ${VERSION}

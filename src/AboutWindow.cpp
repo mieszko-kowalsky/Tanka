@@ -73,12 +73,14 @@ AboutWindow::AboutWindow()
 	titleFont.SetSize(be_plain_font->Size() * 1.5f);
 	titleView->SetFont(&titleFont);
 
-	BStringView* verView = new BStringView("ver", B_TRANSLATE("Version 0.9"));
+	BStringView* verView = new BStringView("ver", B_TRANSLATE("Version 1.0"));
 	BFont verFont(be_bold_font);
 	verView->SetFont(&verFont);
 
 	BStringView* descView = new BStringView("desc",
 		B_TRANSLATE("Native Markdown notebook for Haiku (SQLite FTS5)"));
+	BStringView* authorView = new BStringView("author",
+		B_TRANSLATE("Author: Mieszko Kowalsky <mieszko.kowalsky@gmail.com>"));
 	BStringView* dbView = new BStringView("db",
 		B_TRANSLATE("Database: ~/config/settings/Tanka/tanka.db"));
 
@@ -94,6 +96,7 @@ AboutWindow::AboutWindow()
 				.Add(verView)
 				.AddStrut(4)
 				.Add(descView)
+				.Add(authorView)
 				.Add(dbView)
 			.End()
 		.End()
