@@ -46,12 +46,12 @@ private:
 	uint32 fChangeMsg;
 	bool fSuppressNotify;
 	BFont fBaseFont;
-	int32 fSearchStart;
-	int32 fSearchEnd;
 	rgb_color fBgColor;
 
 	std::vector<EditorSnapshot> fHistory;
 	int32 fHistoryIndex;
+	int32 fSearchStart;
+	int32 fSearchEnd;
 };
 
 #endif // MARKDOWN_EDITOR_VIEW_H
