@@ -1,6 +1,6 @@
 # Tanka
 
-A lightweight, native Markdown notebook for **Haiku OS**, built with C++ and the Haiku API, powered by **SQLite FTS5** for instant full-text search.
+A lightweight, native Markdown notebook for **Haiku**, built with C++ and the Haiku API, powered by **SQLite FTS5** for instant full-text search.
 
 ## Features
 
@@ -22,7 +22,7 @@ A lightweight, native Markdown notebook for **Haiku OS**, built with C++ and the
 
 ## Requirements
 
-* **Haiku OS** (`x86_64` or `x86`)
+* **Haiku** (`x86_64` or `x86`)
 * `gcc` / Haiku `makefile-engine`
 * `sqlite3` development libraries (`libsqlite3`)
 
