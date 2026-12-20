@@ -1,4 +1,5 @@
 #include "NotebookItem.h"
+#include "NotebookColors.h"
 
 #include <Font.h>
 #include <InterfaceDefs.h>
@@ -25,11 +26,23 @@ void NotebookItem::DrawItem(BView* owner, BRect frame, bool complete)
 	owner->SetHighColor(listBg);
 	owner->FillRect(frame);
 
+	owner->SetFlags(owner->Flags() | B_SUBPIXEL_PRECISE);
+
 	BRect pill = frame.InsetByCopy(6.0f, 2.0f);
 	if (IsSelected()) {
-		owner->SetFlags(owner->Flags() | B_SUBPIXEL_PRECISE);
 		owner->SetHighColor(ui_color(B_LIST_SELECTED_BACKGROUND_COLOR));
 		owner->FillRoundRect(pill, 5.0f, 5.0f);
+	}
+
+	float textOffset = 10.0f;
+
+	// Dla konkretnych notatników rysujemy kolorową kropkę po lewej
+	if (fId > 0) {
+		float cy = (pill.top + pill.bottom) * 0.5f;
+		float cx = pill.left + 11.0f;
+		owner->SetHighColor(GetNotebookColor(fId));
+		owner->FillEllipse(BPoint(cx, cy), 4.0f, 4.0f);
+		textOffset = 21.0f;
 	}
 
 	rgb_color textColor = IsSelected()
@@ -41,10 +54,10 @@ void NotebookItem::DrawItem(BView* owner, BRect frame, bool complete)
 	font.GetHeight(&fh);
 
 	BString label(fName.c_str());
-	font.TruncateString(&label, B_TRUNCATE_END, pill.Width() - 16.0f);
+	font.TruncateString(&label, B_TRUNCATE_END, pill.Width() - textOffset - 8.0f);
 
 	owner->SetFont(&font);
 	owner->SetHighColor(textColor);
 	owner->DrawString(label.String(),
-		BPoint(pill.left + 10.0f, pill.top + (pill.Height() + fh.ascent - fh.descent) / 2.0f));
+		BPoint(pill.left + textOffset, pill.top + (pill.Height() + fh.ascent - fh.descent) / 2.0f));
 }

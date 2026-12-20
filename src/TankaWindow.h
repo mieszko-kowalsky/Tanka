@@ -5,12 +5,16 @@
 #include "DatabaseManager.h"
 #include "SettingsManager.h"
 
+class BFilePanel;
 class BListView;
+class NotebooksListView;
 class BMenuBar;
+class BMenuItem;
 class BScrollView;
 class BSplitView;
 class BTextControl;
 class BTextView;
+class LineNumberView;
 class MarkdownEditorView;
 
 namespace BPrivate {
@@ -39,6 +43,7 @@ private:
 
 	void SetViewMode(ViewMode mode);
 	void UpdatePreview();
+	void UpdateUndoRedoState();
 	void WrapSelection(const char* prefix, const char* suffix);
 	void PrefixLine(const char* prefix);
 
@@ -57,12 +62,20 @@ private:
 
 	BMenuBar* fMenuBar;
 	BPrivate::BToolBar* fToolBar;
+	BPrivate::BToolBar* fFormatBar;
+	BMenuItem* fUndoMenuItem;
+	BMenuItem* fRedoMenuItem;
 	BSplitView* fMainSplit;
 	BSplitView* fEditorSplit;
-	BListView* fNotebooksList;
+	NotebooksListView* fNotebooksList;
+	BFilePanel* fExportPanel;
+	BFilePanel* fTkaSavePanel;
+	BFilePanel* fTkaOpenPanel;
+	BFilePanel* fImageOpenPanel;
 	BTextControl* fSearchBox;
 	BListView* fNotesList;
 	BTextView* fTitleEdit;
+	LineNumberView* fLineNumbers;
 	MarkdownEditorView* fBodyEdit;
 	BTextView* fPreviewView;
 	BScrollView* fBodyScroll;

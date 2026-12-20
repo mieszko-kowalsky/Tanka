@@ -34,9 +34,11 @@ public:
 	void Close();
 
 	int64_t CreateNotebook(const std::string& name);
+	int64_t GetOrCreateNotebook(const std::string& name);
 	bool RenameNotebook(int64_t id, const std::string& newName);
 	bool DeleteNotebook(int64_t id);
 	std::vector<NotebookInfo> GetNotebooks();
+	std::string GetNotebookName(int64_t id);
 
 	int64_t CreateNote(int64_t notebookId, const std::string& title, const std::string& body);
 	bool UpdateNote(int64_t id, const std::string& title, const std::string& body);

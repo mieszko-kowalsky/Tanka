@@ -4,12 +4,12 @@ resource app_flags B_SINGLE_LAUNCH;
 
 resource app_version {
 	major  = 0,
-	middle = 5,
+	middle = 6,
 	minor  = 0,
 	variety = B_APPV_FINAL,
 	internal = 0,
 	short_info = "Tanka",
-	long_info = "Tanka 0.5 - Natywny notatnik Markdown dla Haiku"
+	long_info = "Tanka 0.6 - Natywny notatnik Markdown dla Haiku"
 };
 
 resource(101, "BEOS:ICON") #'VICN' array {

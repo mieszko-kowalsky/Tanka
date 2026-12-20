@@ -15,11 +15,15 @@ SRCS = \
 	src/NotebookItem.cpp \
 	src/NotebookDialog.cpp \
 	src/AboutWindow.cpp \
+	src/ExportManager.cpp \
+	src/NotebooksListView.cpp \
+	src/EditorSettingsWindow.cpp \
+	src/LineNumberView.cpp \
 	src/TankaWindow.cpp
 
 RDEFS = src/Tanka.rdef src/Tanka.rdef
 
-LIBS = be shared sqlite3 stdc++
+LIBS = be tracker shared sqlite3 stdc++
 
 SYSTEM_INCLUDE_PATHS = /boot/system/develop/headers/private/shared
 LOCAL_INCLUDE_PATHS = src

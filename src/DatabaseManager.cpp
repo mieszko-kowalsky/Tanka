@@ -46,7 +46,7 @@ void DatabaseManager::InitSchema()
 		"  id INTEGER PRIMARY KEY AUTOINCREMENT,"
 		"  name TEXT NOT NULL UNIQUE"
 		");"
-		"INSERT OR IGNORE INTO notebooks (id, name) VALUES (1, 'Ogólne');"
+		"INSERT INTO notebooks (name) SELECT 'Ogólne' WHERE NOT EXISTS (SELECT 1 FROM notebooks);"
 		"CREATE TABLE IF NOT EXISTS notes ("
 		"  id INTEGER PRIMARY KEY AUTOINCREMENT,"
 		"  notebook_id INTEGER NOT NULL DEFAULT 1,"
@@ -90,6 +90,21 @@ std::string DatabaseManager::MakeSnippet(const std::string& body)
 	return out;
 }
 
+int64_t DatabaseManager::GetOrCreateNotebook(const std::string& name)
+{
+	sqlite3_stmt* stmt = nullptr;
+	int64_t id = -1;
+	if (sqlite3_prepare_v2(fDb, "SELECT id FROM notebooks WHERE name = ?;", -1, &stmt, nullptr) == SQLITE_OK) {
+		sqlite3_bind_text(stmt, 1, name.c_str(), -1, SQLITE_TRANSIENT);
+		if (sqlite3_step(stmt) == SQLITE_ROW)
+			id = sqlite3_column_int64(stmt, 0);
+		sqlite3_finalize(stmt);
+	}
+	if (id > 0)
+		return id;
+	return CreateNotebook(name);
+}
+
 int64_t DatabaseManager::CreateNotebook(const std::string& name)
 {
 	sqlite3_stmt* stmt = nullptr;
@@ -103,7 +118,7 @@ int64_t DatabaseManager::CreateNotebook(const std::string& name)
 
 bool DatabaseManager::RenameNotebook(int64_t id, const std::string& newName)
 {
-	if (id <= 1 || newName.empty())
+	if (id <= 0 || newName.empty())
 		return false;
 	sqlite3_stmt* stmt = nullptr;
 	if (sqlite3_prepare_v2(fDb, "UPDATE OR IGNORE notebooks SET name = ? WHERE id = ?;", -1, &stmt, nullptr) != SQLITE_OK)
@@ -117,10 +132,10 @@ bool DatabaseManager::RenameNotebook(int64_t id, const std::string& newName)
 
 bool DatabaseManager::DeleteNotebook(int64_t id)
 {
-	if (id <= 1)
+	if (id <= 0)
 		return false;
 	sqlite3_stmt* stmt = nullptr;
-	sqlite3_prepare_v2(fDb, "UPDATE notes SET notebook_id = 1 WHERE notebook_id = ?;", -1, &stmt, nullptr);
+	sqlite3_prepare_v2(fDb, "DELETE FROM notes WHERE notebook_id = ?;", -1, &stmt, nullptr);
 	sqlite3_bind_int64(stmt, 1, id);
 	sqlite3_step(stmt);
 	sqlite3_finalize(stmt);
@@ -130,6 +145,23 @@ bool DatabaseManager::DeleteNotebook(int64_t id)
 	bool ok = (sqlite3_step(stmt) == SQLITE_DONE);
 	sqlite3_finalize(stmt);
 	return ok;
+}
+
+std::string DatabaseManager::GetNotebookName(int64_t id)
+{
+	if (id <= 0)
+		return "Wszystkie_notatki";
+	sqlite3_stmt* stmt = nullptr;
+	std::string name = "Notatnik";
+	if (sqlite3_prepare_v2(fDb, "SELECT name FROM notebooks WHERE id = ?;", -1, &stmt, nullptr) == SQLITE_OK) {
+		sqlite3_bind_int64(stmt, 1, id);
+		if (sqlite3_step(stmt) == SQLITE_ROW) {
+			const char* n = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
+			if (n && n[0]) name = n;
+		}
+		sqlite3_finalize(stmt);
+	}
+	return name;
 }
 
 std::vector<NotebookInfo> DatabaseManager::GetNotebooks()

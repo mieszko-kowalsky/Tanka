@@ -7,9 +7,10 @@
 
 class NoteItem : public BListItem {
 public:
-	NoteItem(int64_t id, const std::string& title, const std::string& snippet);
+	NoteItem(int64_t id, int64_t notebookId, const std::string& title, const std::string& snippet);
 
 	int64_t Id() const { return fId; }
+	int64_t NotebookId() const { return fNotebookId; }
 	void SetTitle(const std::string& title);
 	void SetSnippet(const std::string& snippet);
 
@@ -18,6 +19,7 @@ public:
 
 private:
 	int64_t fId;
+	int64_t fNotebookId;
 	std::string fTitle;
 	std::string fSnippet;
 };

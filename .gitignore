@@ -1,13 +1,4 @@
 objects.*/
-*.o
+.pkg_stage/
+.PackageInfo.tmp
 *.hpkg
-*.odt
-*.ott
-*.docx
-*.rtf
-*.pdf
-*.epub
-*.mobi
-*.html
-*.txt
-!LICENSE

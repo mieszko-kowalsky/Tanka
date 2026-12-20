@@ -53,6 +53,26 @@ void SettingsManager::Load(AppSettings& settings)
 	int32 mode = 0;
 	if (msg.FindInt32("view_mode", &mode) == B_OK && mode >= 0 && mode <= 2)
 		settings.viewMode = mode;
+
+	const char* family = nullptr;
+	if (msg.FindString("ed_font_family", &family) == B_OK && family != nullptr)
+		settings.editorFontFamily = family;
+
+	float fontSize = 0;
+	if (msg.FindFloat("ed_font_size", &fontSize) == B_OK && fontSize >= 8.0f && fontSize <= 48.0f)
+		settings.editorFontSize = fontSize;
+
+	bool useBg = false;
+	if (msg.FindBool("ed_use_bg", &useBg) == B_OK)
+		settings.useCustomEditorBg = useBg;
+
+	rgb_color bgCol;
+	if (msg.FindColor("ed_bg_color", &bgCol) == B_OK)
+		settings.editorBgColor = bgCol;
+
+	bool lineNums = true;
+	if (msg.FindBool("ed_line_numbers", &lineNums) == B_OK)
+		settings.showLineNumbers = lineNums;
 }
 
 void SettingsManager::Save(const AppSettings& settings)
@@ -69,6 +89,11 @@ void SettingsManager::Save(const AppSettings& settings)
 	msg.AddFloat("ed_w0", settings.editorWeight0);
 	msg.AddFloat("ed_w1", settings.editorWeight1);
 	msg.AddInt32("view_mode", settings.viewMode);
+	msg.AddString("ed_font_family", settings.editorFontFamily.c_str());
+	msg.AddFloat("ed_font_size", settings.editorFontSize);
+	msg.AddBool("ed_use_bg", settings.useCustomEditorBg);
+	msg.AddColor("ed_bg_color", settings.editorBgColor);
+	msg.AddBool("ed_line_numbers", settings.showLineNumbers);
 
 	BFile file(path.Path(), B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
 	if (file.InitCheck() == B_OK)

@@ -195,6 +195,70 @@ BBitmap* VectorIcons::Create(VectorIconType type, float size)
 			view->DrawString("H1", BPoint(s * 0.12f, s * 0.75f));
 			break;
 		}
+		case VICON_MD_H2: {
+			BFont f(be_bold_font);
+			f.SetSize(s * 0.62f);
+			view->SetFont(&f);
+			view->SetHighColor(make_color(99, 179, 237));
+			view->DrawString("H2", BPoint(s * 0.12f, s * 0.75f));
+			break;
+		}
+		case VICON_MD_H3: {
+			BFont f(be_bold_font);
+			f.SetSize(s * 0.62f);
+			view->SetFont(&f);
+			view->SetHighColor(make_color(99, 179, 237));
+			view->DrawString("H3", BPoint(s * 0.12f, s * 0.75f));
+			break;
+		}
+		case VICON_MD_STRIKE: {
+			BFont f(be_bold_font);
+			f.SetSize(s * 0.70f);
+			view->SetFont(&f);
+			view->SetHighColor(make_color(245, 101, 101));
+			view->DrawString("S", BPoint(s * 0.28f, s * 0.77f));
+			view->SetPenSize(1.8f);
+			view->StrokeLine(BPoint(m + 1, mid), BPoint(r - 1, mid));
+			break;
+		}
+		case VICON_MD_CODEBLOCK: {
+			view->SetHighColor(make_color(104, 211, 145));
+			view->SetPenSize(1.5f);
+			view->StrokeRoundRect(BRect(m, m + 1, r, r - 1), 2.5f, 2.5f);
+			view->StrokeLine(BPoint(m + 4, mid - 2.5f), BPoint(r - 5, mid - 2.5f));
+			view->StrokeLine(BPoint(m + 4, mid + 2.5f), BPoint(mid + 2, mid + 2.5f));
+			break;
+		}
+		case VICON_MD_TASK: {
+			view->SetHighColor(make_color(72, 187, 120));
+			view->SetPenSize(1.6f);
+			view->StrokeRoundRect(BRect(m + 1, m + 1, r - 1, r - 1), 2.5f, 2.5f);
+			view->StrokeLine(BPoint(m + 4, mid), BPoint(mid - 0.5f, r - 4));
+			view->StrokeLine(BPoint(mid - 0.5f, r - 4), BPoint(r - 3.5f, m + 4));
+			break;
+		}
+		case VICON_MD_LINK: {
+			view->SetHighColor(make_color(79, 209, 197));
+			view->SetPenSize(1.8f);
+			view->StrokeRoundRect(BRect(m, mid - 3.5f, mid + 2, mid + 3.5f), 3.0f, 3.0f);
+			view->StrokeRoundRect(BRect(mid - 2, mid - 3.5f, r, mid + 3.5f), 3.0f, 3.0f);
+			break;
+		}
+		case VICON_MD_TABLE: {
+			view->SetHighColor(make_color(79, 209, 197));
+			view->SetPenSize(1.5f);
+			view->StrokeRoundRect(BRect(m, m + 1, r, r - 1), 2.0f, 2.0f);
+			view->StrokeLine(BPoint(m, m + 6), BPoint(r, m + 6));
+			view->StrokeLine(BPoint(m, mid + 2), BPoint(r, mid + 2));
+			view->StrokeLine(BPoint(mid, m + 1), BPoint(mid, r - 1));
+			break;
+		}
+		case VICON_MD_HR: {
+			view->SetHighColor(make_color(160, 174, 192));
+			view->SetPenSize(2.2f);
+			view->StrokeLine(BPoint(m, mid), BPoint(r, mid));
+			break;
+		}
 		case VICON_MD_CODE: {
 			view->SetHighColor(make_color(104, 211, 145));
 			view->SetPenSize(1.8f);
@@ -202,6 +266,40 @@ BBitmap* VectorIcons::Create(VectorIconType type, float size)
 			view->StrokeLine(BPoint(m + 1, mid), BPoint(mid - 2, r - 2));
 			view->StrokeLine(BPoint(mid + 2, m + 2), BPoint(r - 1, mid));
 			view->StrokeLine(BPoint(r - 1, mid), BPoint(mid + 2, r - 2));
+			break;
+		}
+		case VICON_MD_NUMLIST: {
+			BFont f(be_bold_font);
+			f.SetSize(s * 0.46f);
+			view->SetFont(&f);
+			view->SetHighColor(make_color(183, 148, 244));
+			view->DrawString("1.", BPoint(m, m + 6));
+			view->DrawString("2.", BPoint(m, r - 1));
+			view->SetPenSize(1.6f);
+			view->StrokeLine(BPoint(mid + 1, m + 3.5f), BPoint(r, m + 3.5f));
+			view->StrokeLine(BPoint(mid + 1, r - 3.5f), BPoint(r, r - 3.5f));
+			break;
+		}
+		case VICON_MD_IMAGE: {
+			view->SetHighColor(make_color(72, 187, 120));
+			view->SetPenSize(1.6f);
+			view->StrokeRoundRect(BRect(m, m + 1, r, r - 1), 2.5f, 2.5f);
+			view->SetHighColor(make_color(236, 201, 75));
+			view->FillEllipse(BPoint(m + 4.5f, m + 5.5f), 1.8f, 1.8f);
+			view->SetHighColor(make_color(72, 187, 120));
+			view->StrokeLine(BPoint(m + 2, r - 3), BPoint(mid - 1, mid));
+			view->StrokeLine(BPoint(mid - 1, mid), BPoint(mid + 2, r - 4));
+			view->StrokeLine(BPoint(mid + 2, r - 4), BPoint(r - 3, mid - 1));
+			break;
+		}
+		case VICON_MD_HIGHLIGHT: {
+			view->SetHighColor(make_color(236, 201, 75, 110));
+			view->FillRoundRect(BRect(m, m + 2, r, r - 2), 2.5f, 2.5f);
+			BFont f(be_bold_font);
+			f.SetSize(s * 0.62f);
+			view->SetFont(&f);
+			view->SetHighColor(make_color(236, 201, 75));
+			view->DrawString("H", BPoint(s * 0.27f, s * 0.74f));
 			break;
 		}
 		case VICON_MD_LIST: {
@@ -229,6 +327,62 @@ BBitmap* VectorIcons::Create(VectorIconType type, float size)
 			view->SetPenSize(1.8f);
 			view->StrokeArc(BPoint(mid, mid), s * 0.30f, s * 0.30f, 125.0f, 290.0f);
 			view->StrokeLine(BPoint(mid, m), BPoint(mid, mid));
+			break;
+		}
+		case VICON_EXPORT: {
+			view->SetHighColor(make_color(66, 153, 225));
+			view->SetPenSize(1.6f);
+			view->StrokeRoundRect(BRect(m + 2, m + 2, r - 2, r), 2.5f, 2.5f);
+			view->SetHighColor(make_color(72, 187, 120));
+			view->SetPenSize(1.8f);
+			view->StrokeLine(BPoint(mid, mid + 2), BPoint(mid, m));
+			view->StrokeLine(BPoint(mid - 3.5f, m + 3.5f), BPoint(mid, m));
+			view->StrokeLine(BPoint(mid + 3.5f, m + 3.5f), BPoint(mid, m));
+			break;
+		}
+		case VICON_IMPORT: {
+			view->SetHighColor(make_color(66, 153, 225));
+			view->SetPenSize(1.6f);
+			view->StrokeRoundRect(BRect(m + 2, m + 2, r - 2, r), 2.5f, 2.5f);
+			view->SetHighColor(make_color(236, 201, 75));
+			view->SetPenSize(1.8f);
+			view->StrokeLine(BPoint(mid, m), BPoint(mid, mid + 2));
+			view->StrokeLine(BPoint(mid - 3.5f, mid - 1.5f), BPoint(mid, mid + 2));
+			view->StrokeLine(BPoint(mid + 3.5f, mid - 1.5f), BPoint(mid, mid + 2));
+			break;
+		}
+		case VICON_UNDO: {
+			view->SetHighColor(make_color(99, 179, 237));
+			view->SetPenSize(1.8f);
+			view->StrokeLine(BPoint(m + 1, mid - 1), BPoint(m + 5, mid - 5));
+			view->StrokeLine(BPoint(m + 1, mid - 1), BPoint(m + 5, mid + 3));
+			view->StrokeArc(BPoint(mid + 1, mid + 2), s * 0.28f, s * 0.25f, 0.0f, 150.0f);
+			break;
+		}
+		case VICON_REDO: {
+			view->SetHighColor(make_color(72, 187, 120));
+			view->SetPenSize(1.8f);
+			view->StrokeLine(BPoint(r - 1, mid - 1), BPoint(r - 5, mid - 5));
+			view->StrokeLine(BPoint(r - 1, mid - 1), BPoint(r - 5, mid + 3));
+			view->StrokeArc(BPoint(mid - 1, mid + 2), s * 0.28f, s * 0.25f, 30.0f, 150.0f);
+			break;
+		}
+		case VICON_SETTINGS: {
+			view->SetHighColor(make_color(113, 128, 150));
+			view->SetPenSize(2.2f);
+			view->StrokeEllipse(BPoint(mid, mid), s * 0.25f, s * 0.25f);
+			view->SetHighColor(make_color(236, 201, 75));
+			view->FillEllipse(BPoint(mid, mid), s * 0.11f, s * 0.11f);
+			view->SetHighColor(make_color(160, 174, 192));
+			view->SetPenSize(2.0f);
+			view->StrokeLine(BPoint(mid, m), BPoint(mid, m + 3.5f));
+			view->StrokeLine(BPoint(mid, r - 3.5f), BPoint(mid, r));
+			view->StrokeLine(BPoint(m, mid), BPoint(m + 3.5f, mid));
+			view->StrokeLine(BPoint(r - 3.5f, mid), BPoint(r, mid));
+			view->StrokeLine(BPoint(m + 2.5f, m + 2.5f), BPoint(m + 5, m + 5));
+			view->StrokeLine(BPoint(r - 5, r - 5), BPoint(r - 2.5f, r - 2.5f));
+			view->StrokeLine(BPoint(r - 2.5f, m + 2.5f), BPoint(r - 5, m + 5));
+			view->StrokeLine(BPoint(m + 5, r - 5), BPoint(m + 2.5f, r - 2.5f));
 			break;
 		}
 		case VICON_INFO: {

@@ -3,7 +3,7 @@ set -e
 
 APP_NAME="Tanka"
 PKG_NAME="tanka"
-VERSION="0.5.0"
+VERSION="0.6.0"
 REVISION="1"
 ARCH="x86_64"
 

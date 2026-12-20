@@ -1,8 +1,10 @@
 #ifndef SETTINGS_MANAGER_H
 #define SETTINGS_MANAGER_H
 
+#include <InterfaceDefs.h>
 #include <Rect.h>
 #include <cstdint>
+#include <string>
 
 struct AppSettings {
 	BRect windowFrame;
@@ -13,6 +15,12 @@ struct AppSettings {
 	float editorWeight1;
 	int32 viewMode;
 
+	std::string editorFontFamily;
+	float editorFontSize;
+	bool useCustomEditorBg;
+	rgb_color editorBgColor;
+	bool showLineNumbers;
+
 	AppSettings()
 		: windowFrame(50, 50, 1380, 840),
 		  colWeight0(0.14f),
@@ -20,7 +28,12 @@ struct AppSettings {
 		  colWeight2(0.68f),
 		  editorWeight0(0.50f),
 		  editorWeight1(0.50f),
-		  viewMode(0)
+		  viewMode(0),
+		  editorFontFamily(""),
+		  editorFontSize(13.0f),
+		  useCustomEditorBg(false),
+		  editorBgColor(ui_color(B_DOCUMENT_BACKGROUND_COLOR)),
+		  showLineNumbers(true)
 	{
 	}
 };
