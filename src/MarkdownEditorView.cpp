@@ -343,6 +343,7 @@ void MarkdownEditorView::HighlightSyntax()
 	rgb_color listCol = isDark ? make_color(255, 145, 120) : make_color(195, 65, 35);
 	rgb_color linkCol = isDark ? make_color(95, 215, 235) : make_color(10, 125, 165);
 	rgb_color spellErrCol = isDark ? make_color(255, 105, 105) : make_color(210, 35, 35);
+	rgb_color matchCol = isDark ? make_color(255, 130, 90) : make_color(210, 40, 40);
 
 	BFont normalFont(fBaseFont);
 	BFont boldFont(fBaseFont);
@@ -355,13 +356,61 @@ void MarkdownEditorView::HighlightSyntax()
 	h1Font.SetSize(fBaseFont.Size() * 1.25f);
 	BFont h2Font(boldFont);
 	h2Font.SetSize(fBaseFont.Size() * 1.12f);
+	BFont codeBoldFont(boldFont);
+	BFont spellNormFont(normalFont);
+	spellNormFont.SetFace(B_UNDERSCORE_FACE);
+	BFont spellHeadFont(boldFont);
+	spellHeadFont.SetFace(B_BOLD_FACE | B_UNDERSCORE_FACE);
+	BFont matchFont(boldFont);
+	matchFont.SetFace(B_BOLD_FACE | B_UNDERSCORE_FACE);
 
-	SetFontAndColor(0, totalLen, &normalFont, B_FONT_ALL, &textCol);
-	if (totalLen == 0)
+	if (totalLen == 0) {
+		SetFontAndColor(0, 0, &normalFont, B_FONT_ALL, &textCol);
 		return;
+	}
+
+	enum StyleId : uint8_t {
+		ST_NORMAL = 0,
+		ST_H1,
+		ST_H2,
+		ST_H3,
+		ST_BOLD,
+		ST_ITALIC,
+		ST_STRIKE,
+		ST_CODE,
+		ST_CODE_BOLD,
+		ST_QUOTE,
+		ST_LIST,
+		ST_LINK,
+		ST_TAG,
+		ST_SPELL_NORM,
+		ST_SPELL_HEAD,
+		ST_MATCH,
+		ST_COUNT
+	};
+
+	const BFont* fonts[ST_COUNT] = {
+		&normalFont, &h1Font, &h2Font, &boldFont, &boldFont, &italicFont, &strikeFont,
+		&normalFont, &codeBoldFont, &italicFont, &boldFont, &normalFont, &boldFont,
+		&spellNormFont, &spellHeadFont, &matchFont
+	};
+	const rgb_color colors[ST_COUNT] = {
+		textCol, hCol, hCol, hCol, boldCol, italicCol, quoteCol,
+		codeCol, codeCol, quoteCol, listCol, linkCol, quoteCol,
+		spellErrCol, spellErrCol, matchCol
+	};
+
+	std::vector<uint8_t> map(totalLen, ST_NORMAL);
+	auto paint = [&](int32 s, int32 e, uint8_t st) {
+		if (s < 0) s = 0;
+		if (e > totalLen) e = totalLen;
+		for (int32 k = s; k < e; ++k)
+			map[k] = st;
+	};
 
 	int32 pos = 0;
 	bool inCodeBlock = false;
+	bool spellReady = (fSpellCheckEnabled && fSpellChecker != nullptr && fSpellChecker->IsAvailable());
 
 	while (pos < totalLen) {
 		int32 lineEnd = pos;
@@ -371,38 +420,38 @@ void MarkdownEditorView::HighlightSyntax()
 		int32 lineLen = lineEnd - pos;
 		if (lineLen >= 3 && buf[pos] == '`' && buf[pos + 1] == '`' && buf[pos + 2] == '`') {
 			inCodeBlock = !inCodeBlock;
-			SetFontAndColor(pos, lineEnd, &boldFont, B_FONT_ALL, &codeCol);
+			paint(pos, lineEnd, ST_CODE_BOLD);
 		} else if (inCodeBlock) {
-			SetFontAndColor(pos, lineEnd, &normalFont, B_FONT_ALL, &codeCol);
+			paint(pos, lineEnd, ST_CODE);
 		} else if (lineLen > 0) {
 			bool isHeading = false;
 			if (lineLen >= 4 && strncmp(buf + pos, "### ", 4) == 0) {
-				SetFontAndColor(pos, lineEnd, &boldFont, B_FONT_ALL, &hCol);
+				paint(pos, lineEnd, ST_H3);
 				isHeading = true;
 			} else if (lineLen >= 3 && strncmp(buf + pos, "## ", 3) == 0) {
-				SetFontAndColor(pos, lineEnd, &h2Font, B_FONT_ALL, &hCol);
+				paint(pos, lineEnd, ST_H2);
 				isHeading = true;
 			} else if (lineLen >= 2 && strncmp(buf + pos, "# ", 2) == 0) {
-				SetFontAndColor(pos, lineEnd, &h1Font, B_FONT_ALL, &hCol);
+				paint(pos, lineEnd, ST_H1);
 				isHeading = true;
 			} else if (buf[pos] == '>') {
-				SetFontAndColor(pos, lineEnd, &italicFont, B_FONT_ALL, &quoteCol);
+				paint(pos, lineEnd, ST_QUOTE);
 			} else if (lineLen >= 6 && (strncmp(buf + pos, "- [ ] ", 6) == 0
 				|| strncmp(buf + pos, "- [x] ", 6) == 0 || strncmp(buf + pos, "- [X] ", 6) == 0)) {
-				SetFontAndColor(pos, pos + 6, &boldFont, B_FONT_ALL, &linkCol);
+				paint(pos, pos + 6, ST_LINK);
 			} else if (lineLen >= 2 && (strncmp(buf + pos, "- ", 2) == 0
 				|| strncmp(buf + pos, "* ", 2) == 0)) {
-				SetFontAndColor(pos, pos + 2, &boldFont, B_FONT_ALL, &listCol);
+				paint(pos, pos + 2, ST_LIST);
 			} else if (buf[pos] >= '0' && buf[pos] <= '9') {
 				int32 d = pos;
 				while (d < lineEnd && buf[d] >= '0' && buf[d] <= '9') ++d;
 				if (d + 1 < lineEnd && buf[d] == '.' && buf[d + 1] == ' ')
-					SetFontAndColor(pos, d + 2, &boldFont, B_FONT_ALL, &listCol);
+					paint(pos, d + 2, ST_LIST);
 			} else if (buf[pos] == '|') {
-				SetFontAndColor(pos, lineEnd, &normalFont, B_FONT_ALL, &linkCol);
+				paint(pos, lineEnd, ST_LINK);
 			}
 
-			if (fSpellCheckEnabled && fSpellChecker != nullptr && fSpellChecker->IsAvailable()) {
+			if (spellReady) {
 				int32 sIdx = pos;
 				bool inInlineCode = false;
 				while (sIdx < lineEnd) {
@@ -426,11 +475,8 @@ void MarkdownEditorView::HighlightSyntax()
 						while (sIdx < lineEnd && IsWordCharUTF8(static_cast<unsigned char>(buf[sIdx])))
 							++sIdx;
 						std::string word(buf + wStart, sIdx - wStart);
-						if (!fSpellChecker->CheckWord(word)) {
-							BFont errFont(isHeading ? boldFont : normalFont);
-							errFont.SetFace(errFont.Face() | B_UNDERSCORE_FACE);
-							SetFontAndColor(wStart, sIdx, &errFont, B_FONT_ALL, &spellErrCol);
-						}
+						if (!fSpellChecker->CheckWord(word))
+							paint(wStart, sIdx, isHeading ? ST_SPELL_HEAD : ST_SPELL_NORM);
 					} else {
 						++sIdx;
 					}
@@ -442,7 +488,7 @@ void MarkdownEditorView::HighlightSyntax()
 					int32 end = i + 1;
 					while (end < lineEnd && buf[end] != '`') ++end;
 					if (end < lineEnd) {
-						SetFontAndColor(i, end + 1, &normalFont, B_FONT_ALL, &codeCol);
+						paint(i, end + 1, ST_CODE);
 						i = end;
 						continue;
 					}
@@ -451,7 +497,7 @@ void MarkdownEditorView::HighlightSyntax()
 					int32 end = i + 2;
 					while (end + 1 < lineEnd && !(buf[end] == '*' && buf[end + 1] == '*')) ++end;
 					if (end + 1 < lineEnd) {
-						SetFontAndColor(i, end + 2, &boldFont, B_FONT_ALL, &boldCol);
+						paint(i, end + 2, ST_BOLD);
 						i = end + 1;
 						continue;
 					}
@@ -460,7 +506,7 @@ void MarkdownEditorView::HighlightSyntax()
 					int32 end = i + 2;
 					while (end + 1 < lineEnd && !(buf[end] == '~' && buf[end + 1] == '~')) ++end;
 					if (end + 1 < lineEnd) {
-						SetFontAndColor(i, end + 2, &strikeFont, B_FONT_ALL, &quoteCol);
+						paint(i, end + 2, ST_STRIKE);
 						i = end + 1;
 						continue;
 					}
@@ -469,7 +515,7 @@ void MarkdownEditorView::HighlightSyntax()
 					int32 end = i + 2;
 					while (end + 1 < lineEnd && !(buf[end] == '=' && buf[end + 1] == '=')) ++end;
 					if (end + 1 < lineEnd) {
-						SetFontAndColor(i, end + 2, &boldFont, B_FONT_ALL, &listCol);
+						paint(i, end + 2, ST_LIST);
 						i = end + 1;
 						continue;
 					}
@@ -478,7 +524,7 @@ void MarkdownEditorView::HighlightSyntax()
 					int32 end = i + 1;
 					while (end < lineEnd && buf[end] != '*') ++end;
 					if (end < lineEnd) {
-						SetFontAndColor(i, end + 1, &italicFont, B_FONT_ALL, &italicCol);
+						paint(i, end + 1, ST_ITALIC);
 						i = end;
 						continue;
 					}
@@ -490,7 +536,7 @@ void MarkdownEditorView::HighlightSyntax()
 						&& buf[tEnd] != ',' && buf[tEnd] != '.') {
 						++tEnd;
 					}
-					SetFontAndColor(i, tEnd, &boldFont, B_FONT_ALL, &quoteCol);
+					paint(i, tEnd, ST_TAG);
 					i = tEnd - 1;
 					continue;
 				}
@@ -498,7 +544,7 @@ void MarkdownEditorView::HighlightSyntax()
 					int32 end = i + 2;
 					while (end + 1 < lineEnd && !(buf[end] == ']' && buf[end + 1] == ']')) ++end;
 					if (end + 1 < lineEnd) {
-						SetFontAndColor(i, end + 2, &boldFont, B_FONT_ALL, &linkCol);
+						paint(i, end + 2, ST_LINK);
 						i = end + 1;
 						continue;
 					}
@@ -510,7 +556,7 @@ void MarkdownEditorView::HighlightSyntax()
 						int32 closeP = closeB + 2;
 						while (closeP < lineEnd && buf[closeP] != ')') ++closeP;
 						if (closeP < lineEnd) {
-							SetFontAndColor(i, closeP + 1, &normalFont, B_FONT_ALL, &linkCol);
+							paint(i, closeP + 1, ST_LINK);
 							i = closeP;
 							continue;
 						}
@@ -522,11 +568,34 @@ void MarkdownEditorView::HighlightSyntax()
 		pos = lineEnd + 1;
 	}
 
-	if (fSearchStart >= 0 && fSearchEnd > fSearchStart && fSearchEnd <= totalLen) {
-		rgb_color matchCol = isDark ? make_color(255, 130, 90) : make_color(210, 40, 40);
-		BFont matchFont(boldFont);
-		matchFont.SetFace(B_BOLD_FACE | B_UNDERSCORE_FACE);
-		SetFontAndColor(fSearchStart, fSearchEnd, &matchFont, B_FONT_ALL, &matchCol);
+	if (fSearchStart >= 0 && fSearchEnd > fSearchStart && fSearchEnd <= totalLen)
+		paint(fSearchStart, fSearchEnd, ST_MATCH);
+
+	// Zliczenie przedziałów stylów i zastosowanie jednym wywołaniem SetRunArray
+	int32 runCount = 1;
+	for (int32 i = 1; i < totalLen; ++i) {
+		if (map[i] != map[i - 1])
+			++runCount;
+	}
+
+	size_t allocSize = sizeof(text_run_array) + (runCount - 1) * sizeof(text_run);
+	text_run_array* array = static_cast<text_run_array*>(malloc(allocSize));
+	if (array != nullptr) {
+		array->count = runCount;
+		int32 rIdx = 0;
+		array->runs[0].offset = 0;
+		array->runs[0].font = *fonts[map[0]];
+		array->runs[0].color = colors[map[0]];
+		for (int32 i = 1; i < totalLen; ++i) {
+			if (map[i] != map[i - 1]) {
+				++rIdx;
+				array->runs[rIdx].offset = i;
+				array->runs[rIdx].font = *fonts[map[i]];
+				array->runs[rIdx].color = colors[map[i]];
+			}
+		}
+		SetRunArray(0, totalLen, array);
+		free(array);
 	}
 }
 

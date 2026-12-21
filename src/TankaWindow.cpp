@@ -140,6 +140,7 @@ enum {
 	MSG_LANG_AUTO = 'lnat',
 	MSG_LANG_PL = 'lnpl',
 	MSG_LANG_EN = 'lnen',
+	MSG_SPELL_READY = 'sprd',
 	MSG_ABOUT = 'abou'
 };
 
@@ -340,9 +341,9 @@ TankaWindow::TankaWindow()
 	ResizeTo(fSettings.windowFrame.Width(), fSettings.windowFrame.Height());
 
 	fDb.Open();
-	fSpellChecker.InitForLanguage(fSettings.language);
 	BuildLayout();
 	fBodyEdit->SetSpellChecker(&fSpellChecker);
+	fSpellChecker.InitAsync(fSettings.language, BMessenger(this), MSG_SPELL_READY);
 	fBodyEdit->SetSpellCheckEnabled(fSettings.spellCheck);
 	ApplyModernTheme();
 	SetViewMode(static_cast<ViewMode>(fSettings.viewMode));
@@ -2141,6 +2142,10 @@ void TankaWindow::MessageReceived(BMessage* msg)
 			(new BAlert(B_TRANSLATE("Language"),
 				B_TRANSLATE("Language preference saved. Please restart Tanka to apply the new language."),
 				B_TRANSLATE("OK")))->Go();
+			break;
+		}
+		case MSG_SPELL_READY: {
+			fBodyEdit->HighlightSyntax();
 			break;
 		}
 		case MSG_ABOUT: {
