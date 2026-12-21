@@ -121,7 +121,7 @@ Language preference saved. Please restart Tanka to apply the new language.	Tanka
 Font	EditorSettingsWindow		Font
 Heading 3 (### Section)	TankaWindow		Nagłówek 3 (### Sekcja)
 Delete all	TankaWindow		Usuń wszystko
-Add \"%s\" to dictionary	MarkdownEditorView		Add \"%s\" to dictionary
+Add \"%s\" to dictionary	MarkdownEditorView		Dodaj „%s” do słownika
 Replace:	TankaWindow		Zamień:
 Inline code (`code`)	TankaWindow		Kod w linii (`kod`)
 Invalid or corrupted .tka file.	TankaWindow		Nieprawidłowy lub uszkodzony plik .tka.
