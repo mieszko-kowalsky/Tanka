@@ -27,7 +27,7 @@ SRCS = \
 RDEFS = src/Tanka.rdef
 LOCALES = pl src/Tanka.rdef
 
-LIBS = be tracker translation textencoding shared sqlite3 localestub hunspell-1.7 stdc++
+LIBS = be tracker translation textencoding shared sqlite3 localestub hunspell-1.7 hpdf stdc++
 
 SYSTEM_INCLUDE_PATHS = /boot/system/develop/headers/private/shared /boot/system/develop/headers/hunspell
 LOCAL_INCLUDE_PATHS = src

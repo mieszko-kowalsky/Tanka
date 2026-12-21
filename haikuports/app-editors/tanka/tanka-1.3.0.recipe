@@ -20,6 +20,7 @@ PROVIDES="
 REQUIRES="
 	haiku$secondaryArchSuffix
 	lib:libhunspell_1.7$secondaryArchSuffix
+	lib:libhpdf$secondaryArchSuffix
 	lib:libsqlite3$secondaryArchSuffix
 	lib:libtextencoding$secondaryArchSuffix
 	"
@@ -27,6 +28,7 @@ REQUIRES="
 BUILD_REQUIRES="
 	haiku${secondaryArchSuffix}_devel
 	devel:libhunspell_1.7$secondaryArchSuffix
+	devel:libhpdf$secondaryArchSuffix
 	devel:libsqlite3$secondaryArchSuffix
 	"
 BUILD_PREREQUIRES="

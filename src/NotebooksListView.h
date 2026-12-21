@@ -6,7 +6,7 @@
 class NotebooksListView : public BListView {
 public:
 	NotebooksListView(const char* name, uint32 renameMsg, uint32 exportMdMsg,
-		uint32 exportTkaMsg, uint32 deleteMsg, uint32 dropNoteMsg);
+		uint32 exportTkaMsg, uint32 deleteMsg, uint32 dropNoteMsg, uint32 emptyTrashMsg);
 
 	void MouseDown(BPoint where) override;
 	void MouseMoved(BPoint where, uint32 transit, const BMessage* dragMessage) override;
@@ -19,6 +19,7 @@ private:
 	uint32 fExportTkaMsg;
 	uint32 fDeleteMsg;
 	uint32 fDropNoteMsg;
+	uint32 fEmptyTrashMsg;
 	int32 fDropHoverIndex;
 };
 

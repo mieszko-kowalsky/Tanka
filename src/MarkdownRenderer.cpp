@@ -59,6 +59,7 @@ static void AppendStyled(BTextView* view, const std::string& text,
 	text_run run;
 	run.offset = 0;
 	run.font = font;
+	run.font.SetEncoding(B_UNICODE_UTF8);
 	run.color = color;
 
 	text_run_array runArray;
@@ -333,12 +334,13 @@ static void RenderTableBlock(BTextView* target, const std::vector<std::string>& 
 	}
 }
 
-void MarkdownRenderer::RenderToTextView(const std::string& markdown, BTextView* target, std::vector<WikiLinkSpan>* outLinks)
+void MarkdownRenderer::RenderToTextView(const std::string& markdown, BTextView* target, std::vector<WikiLinkSpan>* outLinks, std::vector<TaskCheckboxSpan>* outTasks)
 {
 	if (target == nullptr)
 		return;
 
 	if (outLinks != nullptr) outLinks->clear();
+	if (outTasks != nullptr) outTasks->clear();
 	ClearChildImages(target);
 	target->SetText("");
 
@@ -366,9 +368,11 @@ void MarkdownRenderer::RenderToTextView(const std::string& markdown, BTextView* 
 	std::istringstream stream(markdown);
 	std::string line;
 	bool inCodeBlock = false;
+	int32 mdLineNum = 0;
 	std::vector<std::string> tableBuffer;
 
 	while (std::getline(stream, line)) {
+		struct LineInc { int32& n; ~LineInc() { ++n; } } lineInc{mdLineNum};
 		if (!line.empty() && line.back() == '\r')
 			line.pop_back();
 
@@ -397,11 +401,19 @@ void MarkdownRenderer::RenderToTextView(const std::string& markdown, BTextView* 
 		} else if (line.rfind("> ", 0) == 0) {
 			AppendStyled(target, "│ " + line.substr(2) + "\n", quoteFont, quoteColor);
 		} else if (line.rfind("- [x] ", 0) == 0 || line.rfind("- [X] ", 0) == 0) {
+			int32 cbStart = target->TextLength();
 			AppendStyled(target, "  ☑ ", normalFont, taskDoneColor);
+			int32 cbEnd = target->TextLength();
+			if (outTasks != nullptr && mdLineNum >= 2)
+				outTasks->push_back({ cbStart, cbEnd, mdLineNum - 2 });
 			RenderInline(target, line.substr(6), normalFont, textColor, outLinks);
 			AppendStyled(target, "\n", normalFont, textColor);
 		} else if (line.rfind("- [ ] ", 0) == 0) {
+			int32 cbStart = target->TextLength();
 			AppendStyled(target, "  ☐ ", normalFont, textColor);
+			int32 cbEnd = target->TextLength();
+			if (outTasks != nullptr && mdLineNum >= 2)
+				outTasks->push_back({ cbStart, cbEnd, mdLineNum - 2 });
 			RenderInline(target, line.substr(6), normalFont, textColor, outLinks);
 			AppendStyled(target, "\n", normalFont, textColor);
 		} else if (line.rfind("- ", 0) == 0 || line.rfind("* ", 0) == 0) {

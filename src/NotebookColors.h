@@ -17,6 +17,8 @@ inline rgb_color GetNotebookColor(int64_t notebookId)
 		{ 237, 100, 166, 255 }  // Różowy / Magenta
 	};
 
+	if (notebookId == -1)
+		return make_color(229, 62, 62);
 	if (notebookId <= 0)
 		return make_color(160, 174, 192);
 

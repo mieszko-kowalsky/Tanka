@@ -15,6 +15,8 @@
 #include "VectorIcons.h"
 
 #include <Alert.h>
+#include <PrintJob.h>
+#include <StatusBar.h>
 #include <Button.h>
 #include <PopUpMenu.h>
 #include <Roster.h>
@@ -38,6 +40,7 @@
 #include <TextControl.h>
 #include <TextView.h>
 #include <ToolBar.h>
+#include <sstream>
 
 class TkaRefFilter : public BRefFilter {
 public:
@@ -53,11 +56,20 @@ public:
 enum {
 	MSG_NEW_NOTE = 'newn',
 	MSG_DEL_NOTE = 'deln',
+	MSG_RESTORE_NOTE = 'rsnt',
+	MSG_EMPTY_TRASH = 'emtr',
 	MSG_PIN_NOTE = 'pnnt',
 	MSG_DUP_NOTE = 'dpnt',
 	MSG_MOVE_NOTE = 'mvnt',
 	MSG_EXPORT_SINGLE_NOTE = 'exsn',
 	MSG_EXPORT_SINGLE_DONE = 'exsd',
+	MSG_EXPORT_HTML = 'exht',
+	MSG_EXPORT_HTML_DONE = 'exhd',
+	MSG_EXPORT_PDF = 'expf',
+	MSG_EXPORT_PDF_DONE = 'expd',
+	MSG_PRINT_NOTE = 'prnt',
+	MSG_SHOW_OUTLINE = 'outl',
+	MSG_JUMP_OFFSET = 'jmpo',
 	MSG_NEW_NOTEBOOK = 'nwnb',
 	MSG_CREATE_NOTEBOOK = 'crnb',
 	MSG_RENAME_NOTEBOOK = 'rnnb',
@@ -95,6 +107,7 @@ enum {
 	MSG_MD_WIKILINK = 'mdwl',
 	MSG_OPEN_WIKILINK = 'opwl',
 	MSG_OPEN_NOTE_ID = 'opni',
+	MSG_TOGGLE_TASK = 'tgtc',
 	MSG_MD_IMAGE = 'mdim',
 	MSG_MD_IMAGE_SELECTED = 'mdis',
 	MSG_MD_TABLE = 'mdtb',
@@ -145,15 +158,24 @@ private:
 
 class PreviewTextView : public BTextView {
 public:
-	PreviewTextView(const char* name, BHandler* target, uint32 wikiMsg)
-		: BTextView(name), fTarget(target), fWikiMsg(wikiMsg) {}
+	PreviewTextView(const char* name, BHandler* target, uint32 wikiMsg, uint32 taskMsg)
+		: BTextView(name), fTarget(target), fWikiMsg(wikiMsg), fTaskMsg(taskMsg) {}
 
 	std::vector<WikiLinkSpan>& Links() { return fLinks; }
+	std::vector<TaskCheckboxSpan>& Tasks() { return fTasks; }
 
 	void MouseDown(BPoint where) override
 	{
 		int32 offset = OffsetAt(where);
 		if (offset >= 0 && fTarget != nullptr) {
+			for (const auto& task : fTasks) {
+				if (offset >= task.start && offset <= task.end) {
+					BMessage tm(fTaskMsg);
+					tm.AddInt32("line_index", task.bodyLineIndex);
+					BMessenger(fTarget).SendMessage(&tm);
+					return;
+				}
+			}
 			for (const auto& link : fLinks) {
 				if (offset >= link.start && offset <= link.end) {
 					BPoint screenPt = where;
@@ -193,7 +215,9 @@ public:
 private:
 	BHandler* fTarget;
 	uint32 fWikiMsg;
+	uint32 fTaskMsg;
 	std::vector<WikiLinkSpan> fLinks;
+	std::vector<TaskCheckboxSpan> fTasks;
 };
 
 class ClearIconButton : public BView {
@@ -294,7 +318,9 @@ TankaWindow::TankaWindow()
 	  fTkaSavePanel(nullptr),
 	  fTkaOpenPanel(nullptr),
 	  fImageOpenPanel(nullptr),
-	  fSingleNoteExportPanel(nullptr)
+	  fSingleNoteExportPanel(nullptr),
+	  fHtmlExportPanel(nullptr),
+	  fPdfExportPanel(nullptr)
 {
 	SettingsManager::Load(fSettings);
 	MoveTo(fSettings.windowFrame.LeftTop());
@@ -318,6 +344,8 @@ TankaWindow::~TankaWindow()
 	delete fTkaOpenPanel;
 	delete fImageOpenPanel;
 	delete fSingleNoteExportPanel;
+	delete fHtmlExportPanel;
+	delete fPdfExportPanel;
 	fSettings.windowFrame = Frame();
 	fSettings.colWeight0 = fMainSplit->ItemWeight(0);
 	fSettings.colWeight1 = fMainSplit->ItemWeight(1);
@@ -343,6 +371,10 @@ BMenuBar* TankaWindow::BuildMenuBar()
 		VectorIcons::Create(VICON_DELETE, 16), 'D'));
 	fileMenu->AddItem(new IconMenuItem(B_TRANSLATE("Rename notebook…"), new BMessage(MSG_RENAME_NOTEBOOK),
 		VectorIcons::Create(VICON_NEW_NOTEBOOK, 16), 'R'));
+	fileMenu->AddItem(new IconMenuItem(B_TRANSLATE("Export note to HTML…"), new BMessage(MSG_EXPORT_HTML),
+		VectorIcons::Create(VICON_EXPORT, 16)));
+	fileMenu->AddItem(new IconMenuItem(B_TRANSLATE("Export note to PDF…"), new BMessage(MSG_EXPORT_PDF),
+		VectorIcons::Create(VICON_EXPORT, 16)));
 	fileMenu->AddItem(new IconMenuItem(B_TRANSLATE("Export notebook to .md…"), new BMessage(MSG_EXPORT_NOTEBOOK),
 		VectorIcons::Create(VICON_EXPORT, 16), 'E'));
 	fileMenu->AddItem(new IconMenuItem(B_TRANSLATE("Export archive (.tka)…"), new BMessage(MSG_EXPORT_TKA),
@@ -351,6 +383,9 @@ BMenuBar* TankaWindow::BuildMenuBar()
 		VectorIcons::Create(VICON_IMPORT, 16), 'O'));
 	fileMenu->AddItem(new IconMenuItem(B_TRANSLATE("Delete notebook"), new BMessage(MSG_DEL_NOTEBOOK),
 		VectorIcons::Create(VICON_DELETE, 16)));
+	fileMenu->AddSeparatorItem();
+	fileMenu->AddItem(new IconMenuItem(B_TRANSLATE("Print…"), new BMessage(MSG_PRINT_NOTE),
+		VectorIcons::Create(VICON_PRINT, 16), 'P'));
 	fileMenu->AddSeparatorItem();
 	fileMenu->AddItem(new IconMenuItem(B_TRANSLATE("Quit"), new BMessage(B_QUIT_REQUESTED),
 		VectorIcons::Create(VICON_QUIT, 16), 'Q'));
@@ -491,6 +526,9 @@ BPrivate::BToolBar* TankaWindow::BuildFormatBar()
 		B_TRANSLATE("Insert image (![alt](path))"));
 	formatBar->AddAction(MSG_MD_HR, this, VectorIcons::Create(VICON_MD_HR, 20),
 		B_TRANSLATE("Horizontal rule (---)"));
+	formatBar->AddSeparator();
+	formatBar->AddAction(MSG_SHOW_OUTLINE, this, VectorIcons::Create(VICON_OUTLINE, 20),
+		B_TRANSLATE("Document outline (headings)"));
 	formatBar->AddGlue();
 
 	return formatBar;
@@ -507,7 +545,7 @@ void TankaWindow::BuildLayout()
 	hdrFont.SetSize(hdrFont.Size() * 0.88f);
 	nbHeader->SetFont(&hdrFont);
 
-	fNotebooksList = new NotebooksListView("notebooks_list", MSG_RENAME_NOTEBOOK, MSG_EXPORT_NOTEBOOK, MSG_EXPORT_TKA, MSG_DEL_NOTEBOOK, MSG_MOVE_NOTE);
+	fNotebooksList = new NotebooksListView("notebooks_list", MSG_RENAME_NOTEBOOK, MSG_EXPORT_NOTEBOOK, MSG_EXPORT_TKA, MSG_DEL_NOTEBOOK, MSG_MOVE_NOTE, MSG_EMPTY_TRASH);
 	fNotebooksList->SetSelectionMessage(new BMessage(MSG_SELECT_NOTEBOOK));
 	fNotebooksList->SetInvocationMessage(new BMessage(MSG_RENAME_NOTEBOOK));
 	BScrollView* nbScroll = new BScrollView("nb_scroll", fNotebooksList, 0, false, true, B_NO_BORDER);
@@ -525,7 +563,7 @@ void TankaWindow::BuildLayout()
 	fSearchBox->SetModificationMessage(new BMessage(MSG_SEARCH));
 	fSearchBox->TextView()->SetInsets(2, 2, 22, 2);
 
-	fNotesList = new NotesListView("notes_list", fDb, MSG_PIN_NOTE, MSG_DUP_NOTE, MSG_MOVE_NOTE, MSG_EXPORT_SINGLE_NOTE, MSG_DEL_NOTE);
+	fNotesList = new NotesListView("notes_list", fDb, MSG_PIN_NOTE, MSG_DUP_NOTE, MSG_MOVE_NOTE, MSG_EXPORT_SINGLE_NOTE, MSG_EXPORT_HTML, MSG_EXPORT_PDF, MSG_DEL_NOTE, MSG_RESTORE_NOTE);
 	fNotesList->SetSelectionMessage(new BMessage(MSG_SELECT_NOTE));
 	BScrollView* listScroll = new BScrollView("list_scroll", fNotesList, 0, false, true, B_NO_BORDER);
 	listScroll->SetExplicitMinSize(BSize(180, 100));
@@ -572,7 +610,7 @@ void TankaWindow::BuildLayout()
 	fBodyEdit->SetGutterView(fLineNumbers);
 	fBodyScroll = new BScrollView("body_scroll", fBodyEdit, 0, false, true, B_NO_BORDER);
 
-	fPreviewView = new PreviewTextView("preview", this, MSG_OPEN_WIKILINK);
+	fPreviewView = new PreviewTextView("preview", this, MSG_OPEN_WIKILINK, MSG_TOGGLE_TASK);
 	fPreviewView->SetWordWrap(true);
 	fPreviewView->MakeEditable(false);
 	fPreviewView->SetStylable(true);
@@ -627,6 +665,8 @@ void TankaWindow::BuildLayout()
 		.Add(fToolBar)
 		.Add(new BSeparatorView(B_HORIZONTAL))
 		.Add(fMainSplit);
+
+
 }
 
 void TankaWindow::ApplyModernTheme()
@@ -751,7 +791,7 @@ void TankaWindow::UpdatePreview()
 	fullMd += "\n---\n";
 	fullMd += fBodyEdit->Text();
 	auto* pv = dynamic_cast<PreviewTextView*>(fPreviewView);
-	MarkdownRenderer::RenderToTextView(fullMd, fPreviewView, pv ? &pv->Links() : nullptr);
+	MarkdownRenderer::RenderToTextView(fullMd, fPreviewView, pv ? &pv->Links() : nullptr, pv ? &pv->Tasks() : nullptr);
 }
 
 void TankaWindow::WrapSelection(const char* prefix, const char* suffix)
@@ -903,30 +943,352 @@ void TankaWindow::MessageReceived(BMessage* msg)
 			}
 			break;
 		}
-		case MSG_EXPORT_SINGLE_NOTE: {
+		case MSG_EXPORT_HTML: {
+			SaveCurrentNote();
+			int64_t reqId = fCurrentNoteId;
+			msg->FindInt64("note_id", &reqId);
+			NoteData nd;
+			if (reqId < 0 || !fDb.GetNote(reqId, nd))
+				break;
+			delete fHtmlExportPanel; fHtmlExportPanel = nullptr;
+			fHtmlExportPanel = new BFilePanel(B_SAVE_PANEL, new BMessenger(this),
+				nullptr, 0, false, new BMessage(MSG_EXPORT_HTML_DONE));
+			if (fHtmlExportPanel->Window()->Lock()) {
+				fHtmlExportPanel->Window()->SetTitle(B_TRANSLATE("Export note to HTML"));
+				fHtmlExportPanel->Window()->Unlock();
+			}
+			BString defaultName(nd.title.c_str());
+			defaultName.Trim();
+			if (defaultName.IsEmpty()) defaultName = "note";
+			defaultName.ReplaceAll("/", "_");
+			defaultName << ".html";
+			BMessage* doneMsg = new BMessage(MSG_EXPORT_HTML_DONE);
+			doneMsg->AddInt64("note_id", reqId);
+			fHtmlExportPanel->SetMessage(doneMsg);
+			delete doneMsg;
+			fHtmlExportPanel->SetSaveText(defaultName.String());
+			fHtmlExportPanel->Show();
+			break;
+		}
+		case MSG_EXPORT_HTML_DONE: {
+			delete fHtmlExportPanel; fHtmlExportPanel = nullptr;
+			UpdateIfNeeded();
+			int64_t exportId = fCurrentNoteId;
+			msg->FindInt64("note_id", &exportId);
+			entry_ref dirRef;
+			const char* name = nullptr;
+			if (exportId >= 0 && msg->FindRef("directory", &dirRef) == B_OK
+				&& msg->FindString("name", &name) == B_OK) {
+				if (ExportManager::ExportNoteToHtml(fDb, exportId, dirRef, name)) {
+					(new BAlert(B_TRANSLATE("Export complete"),
+						B_TRANSLATE("Note exported to HTML."),
+						B_TRANSLATE("OK")))->Go();
+				}
+			}
+			break;
+		}
+		case MSG_EXPORT_PDF: {
+			SaveCurrentNote();
+			int64_t reqId = fCurrentNoteId;
+			msg->FindInt64("note_id", &reqId);
+			NoteData nd;
+			if (reqId < 0 || !fDb.GetNote(reqId, nd))
+				break;
+			delete fPdfExportPanel; fPdfExportPanel = nullptr;
+			fPdfExportPanel = new BFilePanel(B_SAVE_PANEL, new BMessenger(this),
+				nullptr, 0, false, new BMessage(MSG_EXPORT_PDF_DONE));
+			if (fPdfExportPanel->Window()->Lock()) {
+				fPdfExportPanel->Window()->SetTitle(B_TRANSLATE("Export note to PDF"));
+				fPdfExportPanel->Window()->Unlock();
+			}
+			BString defaultName(nd.title.c_str());
+			defaultName.Trim();
+			if (defaultName.IsEmpty()) defaultName = "note";
+			defaultName.ReplaceAll("/", "_");
+			defaultName << ".pdf";
+			BMessage* doneMsg = new BMessage(MSG_EXPORT_PDF_DONE);
+			doneMsg->AddInt64("note_id", reqId);
+			fPdfExportPanel->SetMessage(doneMsg);
+			delete doneMsg;
+			fPdfExportPanel->SetSaveText(defaultName.String());
+			fPdfExportPanel->Show();
+			break;
+		}
+		case MSG_EXPORT_PDF_DONE: {
+			delete fPdfExportPanel; fPdfExportPanel = nullptr;
+			UpdateIfNeeded();
+			int64_t exportId = fCurrentNoteId;
+			msg->FindInt64("note_id", &exportId);
+			entry_ref dirRef;
+			const char* name = nullptr;
+			if (exportId >= 0 && msg->FindRef("directory", &dirRef) == B_OK
+				&& msg->FindString("name", &name) == B_OK) {
+				if (ExportManager::ExportNoteToPdf(fDb, exportId, dirRef, name)) {
+					(new BAlert(B_TRANSLATE("Export complete"),
+						B_TRANSLATE("Note exported to PDF."),
+						B_TRANSLATE("OK")))->Go();
+				}
+			}
+			break;
+		}
+		case MSG_PRINT_NOTE: {
 			if (fCurrentNoteId < 0)
 				break;
 			SaveCurrentNote();
-			if (fSingleNoteExportPanel == nullptr) {
-				fSingleNoteExportPanel = new BFilePanel(B_SAVE_PANEL, new BMessenger(this),
-					nullptr, 0, false, new BMessage(MSG_EXPORT_SINGLE_DONE));
-				fSingleNoteExportPanel->Window()->SetTitle(B_TRANSLATE("Export note to Markdown (.md)"));
+
+			BPrintJob job(fTitleEdit->Text());
+			if (job.ConfigPage() != B_OK)
+				break;
+			BMessage* settings = job.Settings();
+			if (settings != nullptr)
+				job.SetSettings(settings);
+			if (job.ConfigJob() != B_OK)
+				break;
+
+			BRect pageRect = job.PrintableRect();
+			float pageW = pageRect.Width() > 50.0f ? pageRect.Width() : 500.0f;
+			float pageH = pageRect.Height() > 50.0f ? pageRect.Height() : 720.0f;
+
+			// Dedykowany widok drukowania z pełną obsługą UTF-8 i czystym łamaniem wierszy
+			struct PrintLine {
+				std::string text;
+				float size;
+				bool bold;
+				bool isRule;
+			};
+
+			BFont baseFont;
+			if (baseFont.SetFamilyAndStyle("Noto Sans", "Regular") != B_OK)
+				baseFont.SetFamilyAndStyle("DejaVu Sans", "Book");
+			baseFont.SetEncoding(B_UNICODE_UTF8);
+
+			std::vector<PrintLine> lines;
+			lines.push_back({ fTitleEdit->Text(), 17.0f, true, false });
+			lines.push_back({ "", 10.0f, false, true });
+
+			auto wrapAndPush = [&](const std::string& raw, float sz, bool isBold) {
+				if (raw.empty()) {
+					lines.push_back({ "", sz, isBold, false });
+					return;
+				}
+				BFont f(baseFont);
+				f.SetSize(sz);
+				if (isBold) f.SetFace(B_BOLD_FACE);
+
+				std::string cur;
+				size_t i = 0;
+				while (i < raw.size()) {
+					size_t nextSp = raw.find(' ', i);
+					std::string token = (nextSp == std::string::npos) ? raw.substr(i) : raw.substr(i, nextSp - i + 1);
+					std::string cand = cur + token;
+					if (!cur.empty() && f.StringWidth(cand.c_str()) > pageW - 16.0f) {
+						lines.push_back({ cur, sz, isBold, false });
+						cur = token;
+					} else {
+						cur = cand;
+					}
+					if (nextSp == std::string::npos) break;
+					i = nextSp + 1;
+				}
+				if (!cur.empty())
+					lines.push_back({ cur, sz, isBold, false });
+			};
+
+			std::istringstream stream(fBodyEdit->Text());
+			std::string rawLine;
+			while (std::getline(stream, rawLine)) {
+				if (!rawLine.empty() && rawLine.back() == 13) rawLine.pop_back();
+				if (rawLine == "---" || rawLine == "***") {
+					lines.push_back({ "", 10.0f, false, true });
+				} else if (rawLine.rfind("### ", 0) == 0) {
+					wrapAndPush(rawLine.substr(4), 12.5f, true);
+				} else if (rawLine.rfind("## ", 0) == 0) {
+					wrapAndPush(rawLine.substr(3), 14.0f, true);
+				} else if (rawLine.rfind("# ", 0) == 0) {
+					wrapAndPush(rawLine.substr(2), 15.5f, true);
+				} else if (rawLine.rfind("- [ ] ", 0) == 0) {
+					wrapAndPush("[ ] " + rawLine.substr(6), 10.5f, false);
+				} else if (rawLine.rfind("- [x] ", 0) == 0 || rawLine.rfind("- [X] ", 0) == 0) {
+					wrapAndPush("[x] " + rawLine.substr(6), 10.5f, false);
+				} else {
+					wrapAndPush(rawLine, 10.5f, false);
+				}
 			}
-			BString defaultName(fTitleEdit->Text());
+
+			class SheetPrintView : public BView {
+			public:
+				SheetPrintView(BRect r, const BFont& bf, const std::vector<PrintLine>& lns, float pH)
+					: BView(r, "sheet_print", B_FOLLOW_NONE, B_WILL_DRAW),
+					  fBase(bf), fLines(lns), fPageH(pH)
+				{
+					SetViewColor(255, 255, 255);
+				}
+				void Draw(BRect updateRect) override
+				{
+					SetHighColor(255, 255, 255);
+					FillRect(updateRect);
+					float y = 16.0f;
+					for (const auto& ln : fLines) {
+						BFont f(fBase);
+						f.SetSize(ln.size);
+						if (ln.bold) f.SetFace(B_BOLD_FACE);
+						font_height fh;
+						f.GetHeight(&fh);
+						float step = fh.ascent + fh.descent + fh.leading + 4.0f;
+						// Nie przecinamy wiersza na granicy strony
+						int32 pageStart = static_cast<int32>(y / fPageH);
+						int32 pageEnd = static_cast<int32>((y + step) / fPageH);
+						if (pageEnd > pageStart)
+							y = pageEnd * fPageH + 16.0f;
+
+						if (y + step >= updateRect.top && y <= updateRect.bottom) {
+							if (ln.isRule) {
+								SetHighColor(180, 180, 180);
+								StrokeLine(BPoint(4.0f, y + step * 0.4f), BPoint(Bounds().right - 8.0f, y + step * 0.4f));
+							} else if (!ln.text.empty()) {
+								SetFont(&f);
+								SetHighColor(0, 0, 0);
+								DrawString(ln.text.c_str(), BPoint(4.0f, y + fh.ascent));
+							}
+						}
+						y += step;
+					}
+				}
+				float TotalHeight() const
+				{
+					float y = 16.0f;
+					for (const auto& ln : fLines) {
+						BFont f(fBase);
+						f.SetSize(ln.size);
+						font_height fh;
+						f.GetHeight(&fh);
+						float step = fh.ascent + fh.descent + fh.leading + 4.0f;
+						int32 pageStart = static_cast<int32>(y / fPageH);
+						int32 pageEnd = static_cast<int32>((y + step) / fPageH);
+						if (pageEnd > pageStart)
+							y = pageEnd * fPageH + 16.0f;
+						y += step;
+					}
+					return y + 16.0f;
+				}
+			private:
+				BFont fBase;
+				std::vector<PrintLine> fLines;
+				float fPageH;
+			};
+
+			SheetPrintView* sheet = new SheetPrintView(BRect(0, 0, pageW, pageH), baseFont, lines, pageH);
+			float totalH = sheet->TotalHeight();
+			sheet->ResizeTo(pageW, totalH > pageH ? totalH : pageH);
+
+			BWindow* tmpWin = new BWindow(BRect(-2000, -2000, -2000 + pageW, -2000 + pageH),
+				"print_host", B_NO_BORDER_WINDOW_LOOK, B_NORMAL_WINDOW_FEEL, 0);
+			tmpWin->AddChild(sheet);
+			tmpWin->Show();
+			tmpWin->Lock();
+
+			int32 maxPages = static_cast<int32>((totalH - 1.0f) / pageH) + 1;
+			int32 firstPage = job.FirstPage();
+			int32 lastPage = job.LastPage();
+			if (firstPage < 1) firstPage = 1;
+			if (lastPage > maxPages || lastPage < firstPage) lastPage = maxPages;
+
+			job.BeginJob();
+			for (int32 p = firstPage; p <= lastPage; ++p) {
+				BRect srcRect(0, (p - 1) * pageH, pageW, p * pageH);
+				job.DrawView(sheet, srcRect, B_ORIGIN);
+				job.SpoolPage();
+				if (!job.CanContinue())
+					break;
+			}
+			job.CommitJob();
+			tmpWin->Quit();
+			break;
+		}
+		case MSG_SHOW_OUTLINE: {
+			const char* buf = fBodyEdit->Text();
+			int32 len = fBodyEdit->TextLength();
+			BPopUpMenu* menu = new BPopUpMenu("outline_menu", false, false);
+			int32 pos = 0;
+			int32 count = 0;
+			while (pos < len) {
+				int32 lineEnd = pos;
+				while (lineEnd < len && buf[lineEnd] != '\n') ++lineEnd;
+				int32 lineLen = lineEnd - pos;
+				int level = 0;
+				int32 textOff = 0;
+				if (lineLen > 4 && strncmp(buf + pos, "### ", 4) == 0) { level = 3; textOff = 4; }
+				else if (lineLen > 3 && strncmp(buf + pos, "## ", 3) == 0) { level = 2; textOff = 3; }
+				else if (lineLen > 2 && strncmp(buf + pos, "# ", 2) == 0) { level = 1; textOff = 2; }
+
+				if (level > 0) {
+					BString title;
+					for (int i = 1; i < level; ++i) title << "    ";
+					title.Append(buf + pos + textOff, lineLen - textOff);
+					BMessage* jmp = new BMessage(MSG_JUMP_OFFSET);
+					jmp->AddInt32("offset", pos);
+					menu->AddItem(new IconMenuItem(title.String(), jmp,
+						VectorIcons::Create(VICON_OUTLINE, 16)));
+					++count;
+				}
+				pos = lineEnd + 1;
+			}
+			if (count == 0) {
+				BMenuItem* empty = new BMenuItem(B_TRANSLATE("(No headings in note)"), nullptr);
+				empty->SetEnabled(false);
+				menu->AddItem(empty);
+			}
+			menu->SetTargetForItems(this);
+			BPoint pt = fFormatBar->ConvertToScreen(BPoint(fFormatBar->Bounds().right - 140, fFormatBar->Bounds().bottom));
+			menu->Go(pt, true, true, true);
+			break;
+		}
+		case MSG_JUMP_OFFSET: {
+			int32 off = 0;
+			if (msg->FindInt32("offset", &off) == B_OK) {
+				fBodyEdit->Select(off, off);
+				fBodyEdit->ScrollToOffset(off);
+				fBodyEdit->MakeFocus(true);
+			}
+			break;
+		}
+		case MSG_EXPORT_SINGLE_NOTE: {
+			SaveCurrentNote();
+			int64_t reqId = fCurrentNoteId;
+			msg->FindInt64("note_id", &reqId);
+			NoteData nd;
+			if (reqId < 0 || !fDb.GetNote(reqId, nd))
+				break;
+			delete fSingleNoteExportPanel; fSingleNoteExportPanel = nullptr;
+			fSingleNoteExportPanel = new BFilePanel(B_SAVE_PANEL, new BMessenger(this),
+				nullptr, 0, false, new BMessage(MSG_EXPORT_SINGLE_DONE));
+			if (fSingleNoteExportPanel->Window()->Lock()) {
+				fSingleNoteExportPanel->Window()->SetTitle(B_TRANSLATE("Export note to Markdown (.md)"));
+				fSingleNoteExportPanel->Window()->Unlock();
+			}
+			BString defaultName(nd.title.c_str());
 			defaultName.Trim();
 			if (defaultName.IsEmpty()) defaultName = "note";
 			defaultName.ReplaceAll("/", "_");
 			defaultName << ".md";
+			BMessage* doneMsg = new BMessage(MSG_EXPORT_SINGLE_DONE);
+			doneMsg->AddInt64("note_id", reqId);
+			fSingleNoteExportPanel->SetMessage(doneMsg);
+			delete doneMsg;
 			fSingleNoteExportPanel->SetSaveText(defaultName.String());
 			fSingleNoteExportPanel->Show();
 			break;
 		}
 		case MSG_EXPORT_SINGLE_DONE: {
+			delete fSingleNoteExportPanel; fSingleNoteExportPanel = nullptr;
+			UpdateIfNeeded();
+			int64_t exportId = fCurrentNoteId;
+			msg->FindInt64("note_id", &exportId);
 			entry_ref dirRef;
 			const char* name = nullptr;
-			if (fCurrentNoteId >= 0 && msg->FindRef("directory", &dirRef) == B_OK
+			if (exportId >= 0 && msg->FindRef("directory", &dirRef) == B_OK
 				&& msg->FindString("name", &name) == B_OK) {
-				if (ExportManager::ExportNoteToFile(fDb, fCurrentNoteId, dirRef, name)) {
+				if (ExportManager::ExportNoteToFile(fDb, exportId, dirRef, name)) {
 					(new BAlert(B_TRANSLATE("Export complete"),
 						B_TRANSLATE("Note exported to Markdown (.md)."),
 						B_TRANSLATE("OK")))->Go();
@@ -934,9 +1296,100 @@ void TankaWindow::MessageReceived(BMessage* msg)
 			}
 			break;
 		}
-		case MSG_DEL_NOTE:
-			DeleteCurrentNote();
+		case 'tknd':
 			break;
+		case MSG_RESTORE_NOTE: {
+			int64_t rId = fCurrentNoteId;
+			msg->FindInt64("note_id", &rId);
+			if (rId >= 0) {
+				fDb.RestoreNote(rId);
+				fCurrentNoteId = -1;
+				fLoading = true;
+				fTitleEdit->SetText("");
+				fBodyEdit->SetPlainTextAndHighlight("");
+				fPreviewView->SetText("");
+				fLoading = false;
+				UpdateStatusBar();
+				ReloadNotebooks(fCurrentNotebookId);
+				ReloadNotes(fSearchBox->Text());
+				if (fNotesList->CountItems() > 0)
+					fNotesList->Select(0);
+			}
+			break;
+		}
+		case MSG_EMPTY_TRASH: {
+			if (fDb.CountTrashNotes() == 0)
+				break;
+			BAlert* alert = new BAlert(B_TRANSLATE("Empty trash"),
+				B_TRANSLATE("Are you sure you want to permanently delete all notes in Trash?"),
+				B_TRANSLATE("Cancel"), B_TRANSLATE("Empty trash"), nullptr,
+				B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+			if (alert->Go() == 1) {
+				fDb.EmptyTrash();
+				if (fCurrentNotebookId == -1) {
+					fCurrentNoteId = -1;
+					fLoading = true;
+					fTitleEdit->SetText("");
+					fBodyEdit->SetPlainTextAndHighlight("");
+					fPreviewView->SetText("");
+					fLoading = false;
+					UpdateStatusBar();
+				}
+				ReloadNotebooks(fCurrentNotebookId);
+				ReloadNotes(fSearchBox->Text());
+			}
+			break;
+		}
+		case MSG_DEL_NOTE: {
+			int64_t targetId = fCurrentNoteId;
+			msg->FindInt64("note_id", &targetId);
+			if (targetId < 0)
+				break;
+
+			if (fCurrentNotebookId != -1) {
+				fDb.MoveNoteToTrash(targetId);
+				if (targetId == fCurrentNoteId) {
+					fCurrentNoteId = -1;
+					fLoading = true;
+					fTitleEdit->SetText("");
+					fBodyEdit->SetPlainTextAndHighlight("");
+					fPreviewView->SetText("");
+					fLoading = false;
+					UpdateStatusBar();
+				}
+				ReloadNotebooks(fCurrentNotebookId);
+				ReloadNotes(fSearchBox->Text());
+				if (fNotesList->CountItems() > 0) {
+					fNotesList->Select(0);
+					auto* ni = dynamic_cast<NoteItem*>(fNotesList->ItemAt(0));
+					if (ni != nullptr) LoadNote(ni->Id());
+				}
+			} else {
+				BAlert* confirm = new BAlert(B_TRANSLATE("Confirmation"),
+					B_TRANSLATE("Are you sure you want to delete the selected note?"),
+					B_TRANSLATE("Cancel"), B_TRANSLATE("Delete"), nullptr, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+				if (confirm->Go() == 1) {
+					fDb.DeleteNote(targetId);
+					if (targetId == fCurrentNoteId) {
+						fCurrentNoteId = -1;
+						fLoading = true;
+						fTitleEdit->SetText("");
+						fBodyEdit->SetPlainTextAndHighlight("");
+						fPreviewView->SetText("");
+						fLoading = false;
+						UpdateStatusBar();
+					}
+					ReloadNotebooks(-1);
+					ReloadNotes("");
+					if (fNotesList->CountItems() > 0) {
+						fNotesList->Select(0);
+						auto* ni = dynamic_cast<NoteItem*>(fNotesList->ItemAt(0));
+						if (ni != nullptr) LoadNote(ni->Id());
+					}
+				}
+			}
+			break;
+		}
 		case MSG_NEW_NOTEBOOK:
 			(new NotebookDialog(BMessenger(this), MSG_CREATE_NOTEBOOK))->Show();
 			break;
@@ -984,9 +1437,30 @@ void TankaWindow::MessageReceived(BMessage* msg)
 			break;
 		}
 		case MSG_EXPORT_DIR_SELECTED: {
+			if (fExportPanel != nullptr) fExportPanel->Hide();
+			UpdateIfNeeded();
 			entry_ref dirRef;
 			if (msg->FindRef("refs", &dirRef) == B_OK) {
+				BWindow* progWin = new BWindow(BRect(0, 0, 320, 74), B_TRANSLATE("Exporting…"),
+					B_FLOATING_WINDOW_LOOK, B_MODAL_APP_WINDOW_FEEL, B_NOT_RESIZABLE | B_NOT_ZOOMABLE);
+				BStatusBar* bar = new BStatusBar("prog", B_TRANSLATE("Exporting notes to Markdown (.md)…"));
+				bar->SetMaxValue(100.0f);
+				BLayoutBuilder::Group<>(progWin, B_VERTICAL, 0).SetInsets(14, 14, 14, 14).Add(bar);
+				progWin->CenterOnScreen();
+				progWin->Show();
+				progWin->Lock();
+				bar->Update(35.0f);
+				progWin->UpdateIfNeeded();
+				progWin->Unlock();
+
 				int32 count = ExportManager::ExportNotebookToDir(fDb, fCurrentNotebookId, dirRef);
+
+				progWin->Lock();
+				bar->Update(65.0f);
+				progWin->UpdateIfNeeded();
+				progWin->Quit();
+				UpdateIfNeeded();
+
 				BString info;
 				info.SetToFormat(B_TRANSLATE("Exported notes to Markdown (.md): %d"), (int)count);
 				(new BAlert(B_TRANSLATE("Export complete"), info.String(), B_TRANSLATE("OK")))->Go();
@@ -1005,10 +1479,31 @@ void TankaWindow::MessageReceived(BMessage* msg)
 			break;
 		}
 		case MSG_EXPORT_TKA_DONE: {
+			if (fTkaSavePanel != nullptr) fTkaSavePanel->Hide();
+			UpdateIfNeeded();
 			entry_ref dirRef;
 			const char* name = nullptr;
 			if (msg->FindRef("directory", &dirRef) == B_OK && msg->FindString("name", &name) == B_OK) {
+				BWindow* progWin = new BWindow(BRect(0, 0, 320, 74), B_TRANSLATE("Exporting…"),
+					B_FLOATING_WINDOW_LOOK, B_MODAL_APP_WINDOW_FEEL, B_NOT_RESIZABLE | B_NOT_ZOOMABLE);
+				BStatusBar* bar = new BStatusBar("prog", B_TRANSLATE("Creating .tka backup archive…"));
+				bar->SetMaxValue(100.0f);
+				BLayoutBuilder::Group<>(progWin, B_VERTICAL, 0).SetInsets(14, 14, 14, 14).Add(bar);
+				progWin->CenterOnScreen();
+				progWin->Show();
+				progWin->Lock();
+				bar->Update(40.0f);
+				progWin->UpdateIfNeeded();
+				progWin->Unlock();
+
 				int32 count = ExportManager::ExportToTankaFile(fDb, fCurrentNotebookId, dirRef, name);
+
+				progWin->Lock();
+				bar->Update(60.0f);
+				progWin->UpdateIfNeeded();
+				progWin->Quit();
+				UpdateIfNeeded();
+
 				BString info;
 				if (count >= 0)
 					info.SetToFormat(B_TRANSLATE("Saved notes to .tka archive: %d"), (int)count);
@@ -1301,6 +1796,28 @@ void TankaWindow::MessageReceived(BMessage* msg)
 		case MSG_MD_CODEBLOCK:
 			WrapSelection("```\n", "\n```");
 			break;
+		case MSG_TOGGLE_TASK: {
+			int32 lineIdx = -1;
+			if (fCurrentNoteId >= 0 && msg->FindInt32("line_index", &lineIdx) == B_OK && lineIdx >= 0) {
+				const char* buf = fBodyEdit->Text();
+				int32 len = fBodyEdit->TextLength();
+				int32 curLine = 0;
+				int32 pos = 0;
+				while (pos < len && curLine < lineIdx) {
+					if (buf[pos] == '\n')
+						++curLine;
+					++pos;
+				}
+				if (curLine == lineIdx && pos + 5 <= len) {
+					if (strncmp(buf + pos, "- [ ]", 5) == 0) {
+						fBodyEdit->ReplaceRangeWithUndo(pos, pos + 5, "- [x]");
+					} else if (strncmp(buf + pos, "- [x]", 5) == 0 || strncmp(buf + pos, "- [X]", 5) == 0) {
+						fBodyEdit->ReplaceRangeWithUndo(pos, pos + 5, "- [ ]");
+					}
+				}
+			}
+			break;
+		}
 		case MSG_MD_TASK:
 			PrefixLine("- [ ] ");
 			break;
@@ -1476,6 +1993,8 @@ void TankaWindow::DeleteCurrentNote()
 	fBodyEdit->SetPlainTextAndHighlight("");
 	fPreviewView->SetText("");
 	fLoading = false;
+	UpdateStatusBar();
+	ReloadNotebooks(fCurrentNotebookId);
 	ReloadNotes(fSearchBox->Text());
 
 	if (fNotesList->CountItems() > 0)
@@ -1516,6 +2035,16 @@ void TankaWindow::ReloadNotebooks(int64_t selectId)
 		if (nb.id == selectId)
 			selectIndex = fNotebooksList->CountItems() - 1;
 	}
+	int32 trashCount = fDb.CountTrashNotes();
+	BString trashLabel;
+	if (trashCount > 0)
+		trashLabel.SetToFormat(B_TRANSLATE("Trash (%d)"), (int)trashCount);
+	else
+		trashLabel = B_TRANSLATE("Trash");
+	fNotebooksList->AddItem(new NotebookItem(-1, trashLabel.String()));
+	if (selectId == -1)
+		selectIndex = fNotebooksList->CountItems() - 1;
+
 	fNotebooksList->Select(selectIndex);
 	ReloadTags();
 }
@@ -1525,7 +2054,10 @@ void TankaWindow::ReloadNotes(const char* query)
 	for (int32 i = fNotesList->CountItems() - 1; i >= 0; --i)
 		delete fNotesList->RemoveItem(i);
 
-	auto notes = !fCurrentTag.empty() ? fDb.SearchNotesByTag(fCurrentTag) : fDb.SearchNotes(fCurrentNotebookId, query ? query : "");
+	fNotesList->SetTrashMode(fCurrentNotebookId == -1);
+	auto notes = (fCurrentNotebookId == -1)
+		? fDb.GetTrashNotes()
+		: (!fCurrentTag.empty() ? fDb.SearchNotesByTag(fCurrentTag) : fDb.SearchNotes(fCurrentNotebookId, query ? query : ""));
 	for (const auto& note : notes)
 		fNotesList->AddItem(new NoteItem(note.id, note.notebookId, note.title, note.snippet, note.pinned));
 }

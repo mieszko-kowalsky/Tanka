@@ -85,6 +85,8 @@ private:
 	BFilePanel* fTkaOpenPanel;
 	BFilePanel* fImageOpenPanel;
 	BFilePanel* fSingleNoteExportPanel;
+	BFilePanel* fHtmlExportPanel;
+	BFilePanel* fPdfExportPanel;
 	BTextControl* fSearchBox;
 	NotesListView* fNotesList;
 	BTextView* fTitleEdit;

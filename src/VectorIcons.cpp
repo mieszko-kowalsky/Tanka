@@ -83,22 +83,31 @@ BBitmap* VectorIcons::Create(VectorIconType type, float size)
 			break;
 		}
 		case VICON_DELETE: {
-			// Korpus kosza
-			BRect body(m + 4, m + 6, r - 4, r - 1);
-			view->SetHighColor(make_color(229, 62, 62));
-			view->FillRoundRect(body, 2.5f, 2.5f);
-			view->SetHighColor(make_color(155, 44, 44));
-			view->SetPenSize(1.3f);
-			view->StrokeRoundRect(body, 2.5f, 2.5f);
-			// Pokrywa i uchwyt
+			float w = r - m;
+			float lidY = m + w * 0.22f;
+			// Rączka pokrywki
+			view->SetHighColor(make_color(203, 213, 224));
+			view->SetPenSize(1.4f);
+			view->StrokeRoundRect(BRect(mid - w * 0.16f, m, mid + w * 0.16f, lidY + 1.0f), 1.0f, 1.0f);
+			// Pokrywka
 			view->SetHighColor(make_color(245, 101, 101));
-			view->FillRoundRect(BRect(m + 2, m + 3, r - 2, m + 6), 1.5f, 1.5f);
-			view->StrokeRect(BRect(mid - 3, m + 1, mid + 3, m + 3));
-			// Jasne żebrowanie kosza
+			view->FillRoundRect(BRect(m + w * 0.08f, lidY, r - w * 0.08f, lidY + w * 0.13f), 1.0f, 1.0f);
+			// Trapezowy korpus kosza
+			BPoint body[4] = {
+				BPoint(m + w * 0.16f, lidY + w * 0.18f),
+				BPoint(r - w * 0.16f, lidY + w * 0.18f),
+				BPoint(r - w * 0.22f, r),
+				BPoint(m + w * 0.22f, r)
+			};
+			view->SetHighColor(make_color(229, 62, 62));
+			view->FillPolygon(body, 4);
+			view->SetHighColor(make_color(155, 44, 44));
+			view->SetPenSize(1.1f);
+			view->StrokePolygon(body, 4);
+			// Dwa pionowe żeberka wewnątrz pojemnika
 			view->SetHighColor(make_color(254, 215, 215));
-			view->StrokeLine(BPoint(mid - 3, m + 9), BPoint(mid - 3, r - 4));
-			view->StrokeLine(BPoint(mid, m + 9), BPoint(mid, r - 4));
-			view->StrokeLine(BPoint(mid + 3, m + 9), BPoint(mid + 3, r - 4));
+			view->StrokeLine(BPoint(mid - w * 0.12f, lidY + w * 0.30f), BPoint(mid - w * 0.10f, r - w * 0.14f));
+			view->StrokeLine(BPoint(mid + w * 0.12f, lidY + w * 0.30f), BPoint(mid + w * 0.10f, r - w * 0.14f));
 			break;
 		}
 		case VICON_SEARCH: {
@@ -498,6 +507,24 @@ BBitmap* VectorIcons::Create(VectorIconType type, float size)
 			view->SetPenSize(1.8f);
 			view->StrokeLine(BPoint(m, mid + 1), BPoint(mid - 1, r - 1));
 			view->StrokeLine(BPoint(mid - 1, r - 1), BPoint(r, m + 1));
+			break;
+		}
+		case VICON_PRINT: {
+			view->SetHighColor(make_color(160, 174, 192));
+			view->FillRoundRect(BRect(m, mid - 2, r, r - 2), 1.5f, 1.5f);
+			view->SetHighColor(make_color(247, 250, 252));
+			view->FillRect(BRect(m + 2.5f, m, r - 2.5f, mid - 1));
+			view->FillRect(BRect(m + 2.5f, mid + 1, r - 2.5f, r));
+			view->SetHighColor(make_color(72, 187, 120));
+			view->FillEllipse(BPoint(r - 2.5f, mid), 1.1f, 1.1f);
+			break;
+		}
+		case VICON_OUTLINE: {
+			view->SetHighColor(make_color(99, 179, 237));
+			view->FillRect(BRect(m, m + 1, r, m + 3));
+			view->SetHighColor(make_color(79, 209, 197));
+			view->FillRect(BRect(m + 2.5f, mid - 1, r, mid + 1));
+			view->FillRect(BRect(m + 4.5f, r - 3, r, r - 1));
 			break;
 		}
 		case VICON_INFO: {

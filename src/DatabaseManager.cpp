@@ -75,6 +75,7 @@ void DatabaseManager::InitSchema()
 
 	sqlite3_exec(fDb, sql, nullptr, nullptr, nullptr);
 	sqlite3_exec(fDb, "ALTER TABLE notes ADD COLUMN pinned INTEGER DEFAULT 0;", nullptr, nullptr, nullptr);
+	sqlite3_exec(fDb, "ALTER TABLE notes ADD COLUMN deleted INTEGER DEFAULT 0;", nullptr, nullptr, nullptr);
 }
 
 std::string DatabaseManager::MakeSnippet(const std::string& body)
@@ -290,14 +291,18 @@ std::vector<NoteSummary> DatabaseManager::SearchNotes(int64_t notebookId, const 
 
 	if (query.empty()) {
 		if (notebookId > 0) {
-			sqlite3_prepare_v2(fDb,
+			if (sqlite3_prepare_v2(fDb,
 				"SELECT id, notebook_id, title, substr(body, 1, 90), COALESCE(pinned, 0) FROM notes "
-				"WHERE notebook_id = ? ORDER BY pinned DESC, updated_at DESC;", -1, &stmt, nullptr);
+				"WHERE notebook_id = ? AND COALESCE(deleted, 0) = 0 ORDER BY pinned DESC, updated_at DESC;",
+				-1, &stmt, nullptr) != SQLITE_OK)
+				return res;
 			sqlite3_bind_int64(stmt, 1, notebookId);
 		} else {
-			sqlite3_prepare_v2(fDb,
+			if (sqlite3_prepare_v2(fDb,
 				"SELECT id, notebook_id, title, substr(body, 1, 90), COALESCE(pinned, 0) FROM notes "
-				"ORDER BY pinned DESC, updated_at DESC;", -1, &stmt, nullptr);
+				"WHERE COALESCE(deleted, 0) = 0 ORDER BY pinned DESC, updated_at DESC;",
+				-1, &stmt, nullptr) != SQLITE_OK)
+				return res;
 		}
 	} else {
 		std::string ftsQuery;
@@ -315,26 +320,26 @@ std::vector<NoteSummary> DatabaseManager::SearchNotes(int64_t notebookId, const 
 			}
 		}
 		if (ftsQuery.empty()) ftsQuery = "\"\"*";
+
 		if (notebookId > 0) {
-			sqlite3_prepare_v2(fDb,
-				"SELECT n.id, n.notebook_id, n.title, substr(n.body, 1, 90), COALESCE(n.pinned, 0) FROM notes n "
-				"JOIN notes_fts f ON n.id = f.rowid "
-				"WHERE n.notebook_id = ? AND notes_fts MATCH ? ORDER BY n.pinned DESC, rank;",
-				-1, &stmt, nullptr);
+			if (sqlite3_prepare_v2(fDb,
+				"SELECT n.id, n.notebook_id, n.title, substr(n.body, 1, 90), COALESCE(n.pinned, 0) "
+				"FROM notes n JOIN notes_fts f ON n.id = f.rowid "
+				"WHERE n.notebook_id = ? AND COALESCE(n.deleted, 0) = 0 AND notes_fts MATCH ? "
+				"ORDER BY n.pinned DESC, rank;", -1, &stmt, nullptr) != SQLITE_OK)
+				return res;
 			sqlite3_bind_int64(stmt, 1, notebookId);
 			sqlite3_bind_text(stmt, 2, ftsQuery.c_str(), -1, SQLITE_TRANSIENT);
 		} else {
-			sqlite3_prepare_v2(fDb,
-				"SELECT n.id, n.notebook_id, n.title, substr(n.body, 1, 90), COALESCE(n.pinned, 0) FROM notes n "
-				"JOIN notes_fts f ON n.id = f.rowid "
-				"WHERE notes_fts MATCH ? ORDER BY n.pinned DESC, rank;",
-				-1, &stmt, nullptr);
+			if (sqlite3_prepare_v2(fDb,
+				"SELECT n.id, n.notebook_id, n.title, substr(n.body, 1, 90), COALESCE(n.pinned, 0) "
+				"FROM notes n JOIN notes_fts f ON n.id = f.rowid "
+				"WHERE COALESCE(n.deleted, 0) = 0 AND notes_fts MATCH ? "
+				"ORDER BY n.pinned DESC, rank;", -1, &stmt, nullptr) != SQLITE_OK)
+				return res;
 			sqlite3_bind_text(stmt, 1, ftsQuery.c_str(), -1, SQLITE_TRANSIENT);
 		}
 	}
-
-	if (stmt == nullptr)
-		return res;
 
 	while (sqlite3_step(stmt) == SQLITE_ROW) {
 		int64_t id = sqlite3_column_int64(stmt, 0);
@@ -347,7 +352,6 @@ std::vector<NoteSummary> DatabaseManager::SearchNotes(int64_t notebookId, const 
 	sqlite3_finalize(stmt);
 	return res;
 }
-
 
 static std::set<std::string> ExtractTagsFromBody(const std::string& body)
 {
@@ -366,7 +370,6 @@ static std::set<std::string> ExtractTagsFromBody(const std::string& body)
 
 		for (size_t i = 0; i < line.size(); ++i) {
 			if (line[i] == '#') {
-				// Ignorujemy nagłówki Markdown (# na początku linii po którym jest spacja lub kolejny #)
 				if (i > 0 && !std::isspace(static_cast<unsigned char>(line[i - 1])))
 					continue;
 				if (i + 1 >= line.size() || line[i + 1] == '#' || std::isspace(static_cast<unsigned char>(line[i + 1])))
@@ -399,7 +402,7 @@ std::vector<TagInfo> DatabaseManager::GetAllTags()
 {
 	std::map<std::string, int32_t> counts;
 	sqlite3_stmt* stmt = nullptr;
-	if (sqlite3_prepare_v2(fDb, "SELECT body FROM notes;", -1, &stmt, nullptr) == SQLITE_OK) {
+	if (sqlite3_prepare_v2(fDb, "SELECT body FROM notes WHERE COALESCE(deleted, 0) = 0;", -1, &stmt, nullptr) == SQLITE_OK) {
 		while (sqlite3_step(stmt) == SQLITE_ROW) {
 			const char* b = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
 			if (b != nullptr) {
@@ -422,7 +425,7 @@ std::vector<NoteSummary> DatabaseManager::SearchNotesByTag(const std::string& ta
 	std::vector<NoteSummary> res;
 	sqlite3_stmt* stmt = nullptr;
 	if (sqlite3_prepare_v2(fDb,
-		"SELECT id, notebook_id, title, substr(body, 1, 90), COALESCE(pinned, 0), body FROM notes "
+		"SELECT id, notebook_id, title, substr(body, 1, 90), COALESCE(pinned, 0), body FROM notes WHERE COALESCE(deleted, 0) = 0 "
 		"ORDER BY pinned DESC, updated_at DESC;", -1, &stmt, nullptr) != SQLITE_OK)
 		return res;
 
@@ -456,7 +459,7 @@ std::vector<NoteSummary> DatabaseManager::FindNotesByTitle(const std::string& ti
 	sqlite3_stmt* stmt = nullptr;
 	if (sqlite3_prepare_v2(fDb,
 		"SELECT id, notebook_id, title, substr(body, 1, 90), COALESCE(pinned, 0) FROM notes "
-		"WHERE lower(trim(title)) = lower(trim(?)) ORDER BY pinned DESC, updated_at DESC;",
+		"WHERE COALESCE(deleted, 0) = 0 AND lower(trim(title)) = lower(trim(?)) ORDER BY pinned DESC, updated_at DESC;",
 		-1, &stmt, nullptr) == SQLITE_OK) {
 		sqlite3_bind_text(stmt, 1, title.c_str(), -1, SQLITE_TRANSIENT);
 		while (sqlite3_step(stmt) == SQLITE_ROW) {
@@ -469,5 +472,64 @@ std::vector<NoteSummary> DatabaseManager::FindNotesByTitle(const std::string& ti
 		}
 		sqlite3_finalize(stmt);
 	}
+	return res;
+}
+
+bool DatabaseManager::MoveNoteToTrash(int64_t id)
+{
+	sqlite3_stmt* stmt = nullptr;
+	if (sqlite3_prepare_v2(fDb, "UPDATE notes SET deleted = 1, pinned = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?;", -1, &stmt, nullptr) != SQLITE_OK)
+		return false;
+	sqlite3_bind_int64(stmt, 1, id);
+	bool ok = (sqlite3_step(stmt) == SQLITE_DONE);
+	sqlite3_finalize(stmt);
+	return ok;
+}
+
+bool DatabaseManager::RestoreNote(int64_t id)
+{
+	sqlite3_stmt* stmt = nullptr;
+	if (sqlite3_prepare_v2(fDb, "UPDATE notes SET deleted = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?;", -1, &stmt, nullptr) != SQLITE_OK)
+		return false;
+	sqlite3_bind_int64(stmt, 1, id);
+	bool ok = (sqlite3_step(stmt) == SQLITE_DONE);
+	sqlite3_finalize(stmt);
+	return ok;
+}
+
+bool DatabaseManager::EmptyTrash()
+{
+	return sqlite3_exec(fDb, "DELETE FROM notes WHERE COALESCE(deleted, 0) = 1;", nullptr, nullptr, nullptr) == SQLITE_OK;
+}
+
+int32_t DatabaseManager::CountTrashNotes()
+{
+	sqlite3_stmt* stmt = nullptr;
+	int32_t cnt = 0;
+	if (sqlite3_prepare_v2(fDb, "SELECT COUNT(*) FROM notes WHERE COALESCE(deleted, 0) = 1;", -1, &stmt, nullptr) == SQLITE_OK) {
+		if (sqlite3_step(stmt) == SQLITE_ROW)
+			cnt = sqlite3_column_int(stmt, 0);
+		sqlite3_finalize(stmt);
+	}
+	return cnt;
+}
+
+std::vector<NoteSummary> DatabaseManager::GetTrashNotes()
+{
+	std::vector<NoteSummary> res;
+	sqlite3_stmt* stmt = nullptr;
+	if (sqlite3_prepare_v2(fDb,
+		"SELECT id, notebook_id, title, substr(body, 1, 90), 0 FROM notes "
+		"WHERE COALESCE(deleted, 0) = 1 ORDER BY updated_at DESC;", -1, &stmt, nullptr) != SQLITE_OK)
+		return res;
+
+	while (sqlite3_step(stmt) == SQLITE_ROW) {
+		int64_t id = sqlite3_column_int64(stmt, 0);
+		int64_t nbId = sqlite3_column_int64(stmt, 1);
+		const char* title = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2));
+		const char* snip = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
+		res.push_back({ id, nbId, title ? title : "", snip ? snip : "", false });
+	}
+	sqlite3_finalize(stmt);
 	return res;
 }

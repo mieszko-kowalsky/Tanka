@@ -1,4 +1,4 @@
-1	pl	application/x-vnd.Tanka	3357438968
+1	pl	application/x-vnd.Tanka	1847843735
 Edit	TankaWindow		Edycja
   Lines: %d   |   Words: %d   |   Characters: %d	TankaWindow		  Linie: %d   |   Słowa: %d   |   Znaki: %d
 Select all	MarkdownEditorView		Zaznacz wszystko
@@ -7,10 +7,12 @@ Save	TankaWindow		Zapisz
 Editor only	TankaWindow		Tylko edytor
 Find:	TankaWindow		Znajdź:
 Code block (``` ... ```)	TankaWindow		Blok kodu (``` ... ```)
+Note exported to HTML.	TankaWindow		Notatka została wyeksportowana do pliku HTML.
 Quit	TankaWindow		Zakończ
-Help	TankaWindow		Pomoc
 Blockquote (> text)	TankaWindow		Cytat (> tekst)
+Help	TankaWindow		Pomoc
 Cut	MarkdownEditorView		Wytnij
+Export note to HTML…	NotesListView		Eksportuj notatkę do HTML…
 Author: Mieszko Kowalsky <mieszko.kowalsky@gmail.com>	AboutWindow		Autor: Mieszko Kowalsky <mieszko.kowalsky@gmail.com>
 Are you sure you want to delete this notebook along with all its notes?	TankaWindow		Czy na pewno chcesz usunąć ten notatnik wraz ze wszystkimi jego notatkami?
 Cancel	NotebookDialog		Anuluj
@@ -22,11 +24,16 @@ New notebook…	TankaWindow		Nowy notatnik…
 Select a specific notebook to rename it.	TankaWindow		Wybierz konkretny notatnik, aby zmienić jego nazwę.
   TAGS	TankaWindow		  TAGI
 Rename notebook…	TankaWindow		Zmień nazwę notatnika…
+Trash	TankaWindow		Kosz
+Export note to PDF…	NotesListView		Eksportuj notatkę do PDF…
 Check spelling	MarkdownEditorView		Sprawdzaj pisownię
+Exporting…	TankaWindow		Eksportowanie…
 Delete notebook	TankaWindow		Usuń notatnik
 Insert image (![alt](path))	TankaWindow		Wstaw obrazek (![opis](ścieżka))
 Undo (Alt+Z)	TankaWindow		Cofnij (Alt+Z)
+Restore note	NotesListView		Przywróć notatkę
 Editor font and background settings (Alt+,)	TankaWindow		Ustawienia czcionki i tła edytora (Alt+,)
+Trash (%d)	TankaWindow		Kosz (%d)
 All notes	TankaWindow		Wszystkie notatki
 Pin to top	NotesListView		Przypnij na górze
 Notebook name:	NotebookDialog		Nazwa notatnika:
@@ -34,6 +41,7 @@ Undo	MarkdownEditorView		Cofnij
 Numbered list (1. item)	TankaWindow		Lista numerowana (1. element)
 Export here	TankaWindow		Eksportuj tutaj
 Toggle notes list	TankaWindow		Pokaż/ukryj listę notatek
+Export note to HTML…	TankaWindow		Eksportuj notatkę do HTML…
 Find & Replace…	MarkdownEditorView		Znajdź i zamień…
 Show line numbers	EditorSettingsWindow		Pokaż numery linii
 Size:	EditorSettingsWindow		Rozmiar:
@@ -43,6 +51,7 @@ Export note to Markdown (.md)	TankaWindow		Eksportuj notatkę do Markdown (.md)
 Font:	EditorSettingsWindow		Czcionka:
 Delete note	NotesListView		Usuń notatkę
 System default	TankaWindow		Domyślny systemowy
+Empty trash	TankaWindow		Opróżnij kosz
 Native Markdown notebook for Haiku (SQLite FTS5)	AboutWindow		Natywny notatnik Markdown dla Haiku (SQLite FTS5)
 (Untitled)	TankaWindow		(Bez tytułu)
 Rename…	NotebooksListView		Zmień nazwę…
@@ -50,6 +59,7 @@ Find & Replace in note…	TankaWindow		Znajdź i zamień w notatce…
 New notebook	NotebookDialog		Nowy notatnik
   NOTEBOOKS	TankaWindow		  NOTATNIKI
 Delete note	TankaWindow		Usuń notatkę
+Are you sure you want to permanently delete all notes in Trash?	TankaWindow		Czy na pewno chcesz trwale usunąć wszystkie notatki z Kosza?
 Export archive (.tka)…	TankaWindow		Eksportuj archiwum (.tka)…
 View	TankaWindow		Widok
 Move to notebook	NotesListView		Przenieś do notatnika
@@ -60,6 +70,7 @@ About Tanka…	TankaWindow		O programie Tanka…
 Redo (Alt+Shift+Z)	TankaWindow		Ponów (Alt+Shift+Z)
 Export .tka	TankaWindow		Eksport .tka
 Info	TankaWindow		Informacja
+(No headings in note)	TankaWindow		(Brak nagłówków w notatce)
 Close	AboutWindow		Zamknij
 Italic (*text*)	TankaWindow		Kursywa (*tekst*)
 Export complete	TankaWindow		Eksport zakończony
@@ -90,6 +101,7 @@ Select image file	TankaWindow		Wybierz plik obrazu
 Task list (- [ ] task)	TankaWindow		Lista zadań (- [ ] zadanie)
 Rename notebook	TankaWindow		Zmień nazwę notatnika
 Note link ([[Note title]])	TankaWindow		Link do notatki ([[Tytuł notatki]])
+Delete permanently	NotesListView		Usuń trwale
 Export to .md…	NotebooksListView		Eksportuj do .md…
 Use custom editor background color	EditorSettingsWindow		Użyj własnego koloru tła edytora
 Export note to .md…	NotesListView		Eksportuj notatkę do .md…
@@ -99,6 +111,7 @@ Select a specific notebook to delete.	TankaWindow		Wybierz konkretny notatnik do
 Editor + Preview	TankaWindow		Edytor + Podgląd
 Notebooks	TankaWindow		Notatniki
 Export to .tka…	NotebooksListView		Eksportuj do .tka…
+Export note to PDF	TankaWindow		Eksportuj notatkę do PDF
 Link ([label](https://...))	TankaWindow		Odnośnik ([opis](https://...))
 Check spelling while typing	EditorSettingsWindow		Sprawdzaj pisownię podczas pisania
 List	TankaWindow		Lista
@@ -107,12 +120,14 @@ Write your note in **Markdown** (*italic*, `code`):\n\n- First item\n- Second it
 Reset to default	EditorSettingsWindow		Przywróć domyślne
 Confirmation	TankaWindow		Potwierdzenie
 Editor settings	EditorSettingsWindow		Ustawienia edytora
+Export note to HTML	TankaWindow		Eksportuj notatkę do HTML
 Search:	TankaWindow		Szukaj:
 New note	TankaWindow		Nowa notatka
 Language	TankaWindow		Język
 Import .tka	TankaWindow		Import .tka
 Bold (**text**)	TankaWindow		Pogrubienie (**tekst**)
 Insert Markdown table	TankaWindow		Wstaw tabelę Markdown
+Document outline (headings)	TankaWindow		Spis treści dokumentu (nagłówki)
 Preview only	TankaWindow		Tylko podgląd
 Note exported to Markdown (.md).	TankaWindow		Notatka została wyeksportowana do pliku Markdown (.md).
 Replace all	TankaWindow		Zamień wszystko
@@ -123,23 +138,29 @@ Language preference saved. Please restart Tanka to apply the new language.	Tanka
 Heading 3 (### Section)	TankaWindow		Nagłówek 3 (### Sekcja)
 Delete all	TankaWindow		Usuń wszystko
 Add \"%s\" to dictionary	MarkdownEditorView		Dodaj „%s” do słownika
+Version 1.3	AboutWindow		Wersja 1.3
 Replace:	TankaWindow		Zamień:
 Inline code (`code`)	TankaWindow		Kod w linii (`kod`)
 Invalid or corrupted .tka file.	TankaWindow		Nieprawidłowy lub uszkodzony plik .tka.
+Note exported to PDF.	TankaWindow		Notatka została wyeksportowana do pliku PDF.
 Import archive (.tka)…	TankaWindow		Importuj archiwum (.tka)…
 Cancel	EditorSettingsWindow		Anuluj
 Notebook	TankaWindow		Notatnik
 OK	TankaWindow		OK
 New notebook (Alt+B)	TankaWindow		Nowy notatnik (Alt+B)
 System fixed font	EditorSettingsWindow		Systemowa czcionka o stałej szerokości
+Empty trash…	NotebooksListView		Opróżnij kosz…
 Search (Alt+F)	TankaWindow		Szukaj (Alt+F)
 Bulleted list (- item)	TankaWindow		Lista punktowana (- element)
-Version 1.2	AboutWindow		Wersja 1.2
 Exported notes to Markdown (.md): %d	TankaWindow		Wyeksportowano notatek do Markdown (.md): %d
 Next	TankaWindow		Następne
 Paste	MarkdownEditorView		Wklej
+Exporting notes to Markdown (.md)…	TankaWindow		Eksportowanie notatek do Markdown (.md)…
+Export note to PDF…	TankaWindow		Eksportuj notatkę do PDF…
 Heading 2 (## Subtitle)	TankaWindow		Nagłówek 2 (## Podtytuł)
 Switch view: Split / Editor / Preview (Alt+1/2/3)	TankaWindow		Przełącz widok: Podział / Edytor / Podgląd (Alt+1/2/3)
+Print…	TankaWindow		Drukuj…
+Creating .tka backup archive…	TankaWindow		Tworzenie archiwum kopii zapasowej .tka…
 Select folder to export .md files	TankaWindow		Wybierz folder do eksportu plików .md
 Delete	TankaWindow		Usuń
 Redo	MarkdownEditorView		Ponów

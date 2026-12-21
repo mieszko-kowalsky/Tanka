@@ -13,7 +13,7 @@
 #define B_TRANSLATION_CONTEXT "NotebooksListView"
 
 NotebooksListView::NotebooksListView(const char* name, uint32 renameMsg,
-	uint32 exportMdMsg, uint32 exportTkaMsg, uint32 deleteMsg, uint32 dropNoteMsg)
+	uint32 exportMdMsg, uint32 exportTkaMsg, uint32 deleteMsg, uint32 dropNoteMsg, uint32 emptyTrashMsg)
 	: BListView(name, B_SINGLE_SELECTION_LIST,
 		B_WILL_DRAW | B_NAVIGABLE | B_FRAME_EVENTS | B_FULL_UPDATE_ON_RESIZE),
 	  fRenameMsg(renameMsg),
@@ -21,6 +21,7 @@ NotebooksListView::NotebooksListView(const char* name, uint32 renameMsg,
 	  fExportTkaMsg(exportTkaMsg),
 	  fDeleteMsg(deleteMsg),
 	  fDropNoteMsg(dropNoteMsg),
+	  fEmptyTrashMsg(emptyTrashMsg),
 	  fDropHoverIndex(-1)
 {
 }
@@ -78,6 +79,15 @@ void NotebooksListView::MouseDown(BPoint where)
 			Select(index);
 			auto* item = dynamic_cast<NotebookItem*>(ItemAt(index));
 			if (item != nullptr) {
+				if (item->Id() == -1) {
+					BPopUpMenu* trashMenu = new BPopUpMenu("trash_context", false, false);
+					trashMenu->AddItem(new IconMenuItem(B_TRANSLATE("Empty trash…"),
+						new BMessage(fEmptyTrashMsg), VectorIcons::Create(VICON_DELETE, 16)));
+					trashMenu->SetTargetForItems(Window());
+					ConvertToScreen(&where);
+					trashMenu->Go(where, true, true, true);
+					return;
+				}
 				bool isEditable = (item->Id() > 0);
 
 				BPopUpMenu* menu = new BPopUpMenu("nb_context", false, false);

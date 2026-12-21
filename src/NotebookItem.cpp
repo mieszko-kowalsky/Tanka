@@ -1,5 +1,7 @@
 #include "NotebookItem.h"
 #include "NotebookColors.h"
+#include "VectorIcons.h"
+#include <Bitmap.h>
 
 #include <Font.h>
 #include <InterfaceDefs.h>
@@ -37,7 +39,18 @@ void NotebookItem::DrawItem(BView* owner, BRect frame, bool complete)
 	float textOffset = 10.0f;
 
 	// Dla konkretnych notatników rysujemy kolorową kropkę po lewej
-	if (fId > 0) {
+	if (fId == -1) {
+		BBitmap* trashIcon = VectorIcons::Create(VICON_DELETE, 14);
+		if (trashIcon != nullptr) {
+			owner->SetDrawingMode(B_OP_ALPHA);
+			owner->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+			float iy = pill.top + (pill.Height() - 14.0f) * 0.5f;
+			owner->DrawBitmap(trashIcon, BPoint(pill.left + 6.0f, iy));
+			owner->SetDrawingMode(B_OP_COPY);
+			delete trashIcon;
+		}
+		textOffset = 24.0f;
+	} else if (fId > 0) {
 		float cy = (pill.top + pill.bottom) * 0.5f;
 		float cx = pill.left + 11.0f;
 		owner->SetHighColor(GetNotebookColor(fId));

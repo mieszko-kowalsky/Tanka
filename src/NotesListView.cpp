@@ -36,7 +36,7 @@ static BBitmap* CreateColorDotIcon(rgb_color col)
 
 NotesListView::NotesListView(const char* name, DatabaseManager& db,
 	uint32 pinMsg, uint32 duplicateMsg, uint32 moveMsg,
-	uint32 exportNoteMsg, uint32 deleteMsg)
+	uint32 exportNoteMsg, uint32 exportHtmlMsg, uint32 exportPdfMsg, uint32 deleteMsg, uint32 restoreMsg)
 	: BListView(name, B_SINGLE_SELECTION_LIST,
 		B_WILL_DRAW | B_NAVIGABLE | B_FRAME_EVENTS | B_FULL_UPDATE_ON_RESIZE),
 	  fDb(db),
@@ -44,7 +44,11 @@ NotesListView::NotesListView(const char* name, DatabaseManager& db,
 	  fDuplicateMsg(duplicateMsg),
 	  fMoveMsg(moveMsg),
 	  fExportNoteMsg(exportNoteMsg),
-	  fDeleteMsg(deleteMsg)
+	  fExportHtmlMsg(exportHtmlMsg),
+	  fExportPdfMsg(exportPdfMsg),
+	  fDeleteMsg(deleteMsg),
+	  fRestoreMsg(restoreMsg),
+	  fInTrash(false)
 {
 }
 
@@ -57,9 +61,22 @@ void NotesListView::MouseDown(BPoint where)
 	if ((buttons & B_SECONDARY_MOUSE_BUTTON) != 0) {
 		int32 index = IndexOf(where);
 		if (index >= 0) {
-			Select(index);
 			auto* item = dynamic_cast<NoteItem*>(ItemAt(index));
 			if (item != nullptr) {
+				if (fInTrash) {
+					BPopUpMenu* tMenu = new BPopUpMenu("trash_note_ctx", false, false);
+					BMessage* rMsg = new BMessage(fRestoreMsg); rMsg->AddInt64("note_id", item->Id());
+					tMenu->AddItem(new IconMenuItem(B_TRANSLATE("Restore note"),
+						rMsg, VectorIcons::Create(VICON_UNDO, 16)));
+					tMenu->AddSeparatorItem();
+					BMessage* dpMsg = new BMessage(fDeleteMsg); dpMsg->AddInt64("note_id", item->Id());
+					tMenu->AddItem(new IconMenuItem(B_TRANSLATE("Delete permanently"),
+						dpMsg, VectorIcons::Create(VICON_DELETE, 16)));
+					tMenu->SetTargetForItems(Window());
+					ConvertToScreen(&where);
+					tMenu->Go(where, true, true, true);
+					return;
+				}
 				BPopUpMenu* menu = new BPopUpMenu("note_context", false, false);
 
 				const char* pinLabel = item->IsPinned()
@@ -88,13 +105,26 @@ void NotesListView::MouseDown(BPoint where)
 
 				menu->AddSeparatorItem();
 
+				BMessage* exMdMsg = new BMessage(fExportNoteMsg);
+				exMdMsg->AddInt64("note_id", item->Id());
 				menu->AddItem(new IconMenuItem(B_TRANSLATE("Export note to .md…"),
-					new BMessage(fExportNoteMsg), VectorIcons::Create(VICON_EXPORT, 16)));
+					exMdMsg, VectorIcons::Create(VICON_EXPORT, 16)));
+
+				BMessage* exHtmlMsg = new BMessage(fExportHtmlMsg);
+				exHtmlMsg->AddInt64("note_id", item->Id());
+				menu->AddItem(new IconMenuItem(B_TRANSLATE("Export note to HTML…"),
+					exHtmlMsg, VectorIcons::Create(VICON_EXPORT, 16)));
+
+				BMessage* exPdfMsg = new BMessage(fExportPdfMsg);
+				exPdfMsg->AddInt64("note_id", item->Id());
+				menu->AddItem(new IconMenuItem(B_TRANSLATE("Export note to PDF…"),
+					exPdfMsg, VectorIcons::Create(VICON_EXPORT, 16)));
 
 				menu->AddSeparatorItem();
 
+				BMessage* dMsg = new BMessage(fDeleteMsg); dMsg->AddInt64("note_id", item->Id());
 				menu->AddItem(new IconMenuItem(B_TRANSLATE("Delete note"),
-					new BMessage(fDeleteMsg), VectorIcons::Create(VICON_DELETE, 16)));
+					dMsg, VectorIcons::Create(VICON_DELETE, 16)));
 
 				menu->SetTargetForItems(Window());
 				ConvertToScreen(&where);
