@@ -1,4 +1,4 @@
-1	English	application/x-vnd.Tanka	1872120939
+1	English	application/x-vnd.Tanka	3357438968
 Edit	TankaWindow		Edit
   Lines: %d   |   Words: %d   |   Characters: %d	TankaWindow		  Lines: %d   |   Words: %d   |   Characters: %d
 Select all	MarkdownEditorView		Select all
@@ -20,14 +20,12 @@ About Tanka	AboutWindow		About Tanka
 New notebook…	TankaWindow		New notebook…
 (Untitled)	NoteItem		(Untitled)
 Select a specific notebook to rename it.	TankaWindow		Select a specific notebook to rename it.
-Custom editor background color	EditorSettingsWindow		Custom editor background color
   TAGS	TankaWindow		  TAGS
 Rename notebook…	TankaWindow		Rename notebook…
 Check spelling	MarkdownEditorView		Check spelling
 Delete notebook	TankaWindow		Delete notebook
-Editor font:	EditorSettingsWindow		Editor font:
-Undo (Alt+Z)	TankaWindow		Undo (Alt+Z)
 Insert image (![alt](path))	TankaWindow		Insert image (![alt](path))
+Undo (Alt+Z)	TankaWindow		Undo (Alt+Z)
 Editor font and background settings (Alt+,)	TankaWindow		Editor font and background settings (Alt+,)
 All notes	TankaWindow		All notes
 Pin to top	NotesListView		Pin to top
@@ -38,10 +36,11 @@ Export here	TankaWindow		Export here
 Toggle notes list	TankaWindow		Toggle notes list
 Find & Replace…	MarkdownEditorView		Find & Replace…
 Show line numbers	EditorSettingsWindow		Show line numbers
+Size:	EditorSettingsWindow		Size:
 Search	TankaWindow		Search
 Unpin note	NotesListView		Unpin note
-Reset defaults	EditorSettingsWindow		Reset defaults
 Export note to Markdown (.md)	TankaWindow		Export note to Markdown (.md)
+Font:	EditorSettingsWindow		Font:
 Delete note	NotesListView		Delete note
 System default	TankaWindow		System default
 Native Markdown notebook for Haiku (SQLite FTS5)	AboutWindow		Native Markdown notebook for Haiku (SQLite FTS5)
@@ -72,7 +71,6 @@ Duplicate note	NotesListView		Duplicate note
 Toggle notebooks panel	TankaWindow		Toggle notebooks panel
 New note (Alt+N)	TankaWindow		New note (Alt+N)
 Replace	TankaWindow		Replace
-Default (monospace)	EditorSettingsWindow		Default (monospace)
 Cancel	TankaWindow		Cancel
 Create	NotebookDialog		Create
 Imported notes from .tka archive: %d	TankaWindow		Imported notes from .tka archive: %d
@@ -83,25 +81,30 @@ Delete note (Alt+D)	TankaWindow		Delete note (Alt+D)
 Editor settings…	TankaWindow		Editor settings…
 Saved notes to .tka archive: %d	TankaWindow		Saved notes to .tka archive: %d
 File	TankaWindow		File
+AaBbCc 0123 — # Heading **Bold** `code`	EditorSettingsWindow		AaBbCc 0123 — # Heading **Bold** `code`
 Undo	TankaWindow		Undo
+Apply	EditorSettingsWindow		Apply
+Default (be_fixed_font)	EditorSettingsWindow		Default (be_fixed_font)
 Highlight (==text==)	TankaWindow		Highlight (==text==)
 Select image file	TankaWindow		Select image file
 Task list (- [ ] task)	TankaWindow		Task list (- [ ] task)
 Rename notebook	TankaWindow		Rename notebook
 Note link ([[Note title]])	TankaWindow		Note link ([[Note title]])
 Export to .md…	NotebooksListView		Export to .md…
+Use custom editor background color	EditorSettingsWindow		Use custom editor background color
 Export note to .md…	NotesListView		Export note to .md…
 Search notes	TankaWindow		Search notes
 Heading 1 (# Title)	TankaWindow		Heading 1 (# Title)
 Select a specific notebook to delete.	TankaWindow		Select a specific notebook to delete.
 Editor + Preview	TankaWindow		Editor + Preview
 Notebooks	TankaWindow		Notebooks
-Close	EditorSettingsWindow		Close
 Export to .tka…	NotebooksListView		Export to .tka…
 Link ([label](https://...))	TankaWindow		Link ([label](https://...))
+Check spelling while typing	EditorSettingsWindow		Check spelling while typing
 List	TankaWindow		List
 Toggle notebooks panel (Alt+[)	TankaWindow		Toggle notebooks panel (Alt+[)
 Write your note in **Markdown** (*italic*, `code`):\n\n- First item\n- Second item\n\n> Quote or important note\n	TankaWindow		Write your note in **Markdown** (*italic*, `code`):\n\n- First item\n- Second item\n\n> Quote or important note\n
+Reset to default	EditorSettingsWindow		Reset to default
 Confirmation	TankaWindow		Confirmation
 Editor settings	EditorSettingsWindow		Editor settings
 Search:	TankaWindow		Search:
@@ -114,11 +117,9 @@ Preview only	TankaWindow		Preview only
 Note exported to Markdown (.md).	TankaWindow		Note exported to Markdown (.md).
 Replace all	TankaWindow		Replace all
 Horizontal rule (---)	TankaWindow		Horizontal rule (---)
-Font size:	EditorSettingsWindow		Font size:
 (No spelling suggestions)	MarkdownEditorView		(No spelling suggestions)
 Copy	MarkdownEditorView		Copy
 Language preference saved. Please restart Tanka to apply the new language.	TankaWindow		Language preference saved. Please restart Tanka to apply the new language.
-Font	EditorSettingsWindow		Font
 Heading 3 (### Section)	TankaWindow		Heading 3 (### Section)
 Delete all	TankaWindow		Delete all
 Add \"%s\" to dictionary	MarkdownEditorView		Add \"%s\" to dictionary
@@ -126,9 +127,11 @@ Replace:	TankaWindow		Replace:
 Inline code (`code`)	TankaWindow		Inline code (`code`)
 Invalid or corrupted .tka file.	TankaWindow		Invalid or corrupted .tka file.
 Import archive (.tka)…	TankaWindow		Import archive (.tka)…
+Cancel	EditorSettingsWindow		Cancel
 Notebook	TankaWindow		Notebook
 OK	TankaWindow		OK
 New notebook (Alt+B)	TankaWindow		New notebook (Alt+B)
+System fixed font	EditorSettingsWindow		System fixed font
 Search (Alt+F)	TankaWindow		Search (Alt+F)
 Bulleted list (- item)	TankaWindow		Bulleted list (- item)
 Version 1.2	AboutWindow		Version 1.2

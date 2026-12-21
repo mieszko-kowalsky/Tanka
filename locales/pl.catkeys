@@ -1,4 +1,4 @@
-1	pl	application/x-vnd.Tanka	1872120939
+1	pl	application/x-vnd.Tanka	3357438968
 Edit	TankaWindow		Edycja
   Lines: %d   |   Words: %d   |   Characters: %d	TankaWindow		  Linie: %d   |   Słowa: %d   |   Znaki: %d
 Select all	MarkdownEditorView		Zaznacz wszystko
@@ -16,18 +16,16 @@ Are you sure you want to delete this notebook along with all its notes?	TankaWin
 Cancel	NotebookDialog		Anuluj
 Export notebook to .md…	TankaWindow		Eksportuj notatnik do .md…
 Database: ~/config/settings/Tanka/tanka.db	AboutWindow		Baza danych: ~/config/settings/Tanka/tanka.db
-About Tanka	AboutWindow		About Tanka
+About Tanka	AboutWindow		O programie Tanka
 New notebook…	TankaWindow		Nowy notatnik…
 (Untitled)	NoteItem		(Bez tytułu)
 Select a specific notebook to rename it.	TankaWindow		Wybierz konkretny notatnik, aby zmienić jego nazwę.
-Custom editor background color	EditorSettingsWindow		Custom editor background color
   TAGS	TankaWindow		  TAGI
 Rename notebook…	TankaWindow		Zmień nazwę notatnika…
 Check spelling	MarkdownEditorView		Sprawdzaj pisownię
 Delete notebook	TankaWindow		Usuń notatnik
-Editor font:	EditorSettingsWindow		Editor font:
-Undo (Alt+Z)	TankaWindow		Cofnij (Alt+Z)
 Insert image (![alt](path))	TankaWindow		Wstaw obrazek (![opis](ścieżka))
+Undo (Alt+Z)	TankaWindow		Cofnij (Alt+Z)
 Editor font and background settings (Alt+,)	TankaWindow		Ustawienia czcionki i tła edytora (Alt+,)
 All notes	TankaWindow		Wszystkie notatki
 Pin to top	NotesListView		Przypnij na górze
@@ -38,13 +36,14 @@ Export here	TankaWindow		Eksportuj tutaj
 Toggle notes list	TankaWindow		Pokaż/ukryj listę notatek
 Find & Replace…	MarkdownEditorView		Znajdź i zamień…
 Show line numbers	EditorSettingsWindow		Pokaż numery linii
+Size:	EditorSettingsWindow		Rozmiar:
 Search	TankaWindow		Szukaj
 Unpin note	NotesListView		Odepnij notatkę
-Reset defaults	EditorSettingsWindow		Reset defaults
 Export note to Markdown (.md)	TankaWindow		Eksportuj notatkę do Markdown (.md)
+Font:	EditorSettingsWindow		Czcionka:
 Delete note	NotesListView		Usuń notatkę
 System default	TankaWindow		Domyślny systemowy
-Native Markdown notebook for Haiku (SQLite FTS5)	AboutWindow		Native Markdown notebook for Haiku (SQLite FTS5)
+Native Markdown notebook for Haiku (SQLite FTS5)	AboutWindow		Natywny notatnik Markdown dla Haiku (SQLite FTS5)
 (Untitled)	TankaWindow		(Bez tytułu)
 Rename…	NotebooksListView		Zmień nazwę…
 Find & Replace in note…	TankaWindow		Znajdź i zamień w notatce…
@@ -72,7 +71,6 @@ Duplicate note	NotesListView		Duplikuj notatkę
 Toggle notebooks panel	TankaWindow		Pokaż/ukryj panel notatników
 New note (Alt+N)	TankaWindow		Nowa notatka (Alt+N)
 Replace	TankaWindow		Zamień
-Default (monospace)	EditorSettingsWindow		Default (monospace)
 Cancel	TankaWindow		Anuluj
 Create	NotebookDialog		Utwórz
 Imported notes from .tka archive: %d	TankaWindow		Zaimportowano notatek z archiwum .tka: %d
@@ -83,25 +81,30 @@ Delete note (Alt+D)	TankaWindow		Usuń notatkę (Alt+D)
 Editor settings…	TankaWindow		Ustawienia edytora…
 Saved notes to .tka archive: %d	TankaWindow		Zapisano notatek do archiwum .tka: %d
 File	TankaWindow		Plik
+AaBbCc 0123 — # Heading **Bold** `code`	EditorSettingsWindow		AaBbCc 0123 — # Nagłówek **Pogrubienie** `kod`
 Undo	TankaWindow		Cofnij
+Apply	EditorSettingsWindow		Zastosuj
+Default (be_fixed_font)	EditorSettingsWindow		Domyślna (be_fixed_font)
 Highlight (==text==)	TankaWindow		Wyróżnienie (==tekst==)
 Select image file	TankaWindow		Wybierz plik obrazu
 Task list (- [ ] task)	TankaWindow		Lista zadań (- [ ] zadanie)
 Rename notebook	TankaWindow		Zmień nazwę notatnika
 Note link ([[Note title]])	TankaWindow		Link do notatki ([[Tytuł notatki]])
 Export to .md…	NotebooksListView		Eksportuj do .md…
+Use custom editor background color	EditorSettingsWindow		Użyj własnego koloru tła edytora
 Export note to .md…	NotesListView		Eksportuj notatkę do .md…
 Search notes	TankaWindow		Szukaj w notatkach
 Heading 1 (# Title)	TankaWindow		Nagłówek 1 (# Tytuł)
 Select a specific notebook to delete.	TankaWindow		Wybierz konkretny notatnik do usunięcia.
 Editor + Preview	TankaWindow		Edytor + Podgląd
 Notebooks	TankaWindow		Notatniki
-Close	EditorSettingsWindow		Zamknij
 Export to .tka…	NotebooksListView		Eksportuj do .tka…
 Link ([label](https://...))	TankaWindow		Odnośnik ([opis](https://...))
+Check spelling while typing	EditorSettingsWindow		Sprawdzaj pisownię podczas pisania
 List	TankaWindow		Lista
 Toggle notebooks panel (Alt+[)	TankaWindow		Pokaż/ukryj panel notatników (Alt+[)
 Write your note in **Markdown** (*italic*, `code`):\n\n- First item\n- Second item\n\n> Quote or important note\n	TankaWindow		Write your note in **Markdown** (*italic*, `code`):\n\n- First item\n- Second item\n\n> Quote or important note\n
+Reset to default	EditorSettingsWindow		Przywróć domyślne
 Confirmation	TankaWindow		Potwierdzenie
 Editor settings	EditorSettingsWindow		Ustawienia edytora
 Search:	TankaWindow		Szukaj:
@@ -114,11 +117,9 @@ Preview only	TankaWindow		Tylko podgląd
 Note exported to Markdown (.md).	TankaWindow		Notatka została wyeksportowana do pliku Markdown (.md).
 Replace all	TankaWindow		Zamień wszystko
 Horizontal rule (---)	TankaWindow		Linia pozioma (---)
-Font size:	EditorSettingsWindow		Font size:
 (No spelling suggestions)	MarkdownEditorView		(Brak podpowiedzi pisowni)
 Copy	MarkdownEditorView		Kopiuj
 Language preference saved. Please restart Tanka to apply the new language.	TankaWindow		Preferencje języka zapisane. Uruchom ponownie Tankę, aby zastosować nowy język.
-Font	EditorSettingsWindow		Font
 Heading 3 (### Section)	TankaWindow		Nagłówek 3 (### Sekcja)
 Delete all	TankaWindow		Usuń wszystko
 Add \"%s\" to dictionary	MarkdownEditorView		Dodaj „%s” do słownika
@@ -126,9 +127,11 @@ Replace:	TankaWindow		Zamień:
 Inline code (`code`)	TankaWindow		Kod w linii (`kod`)
 Invalid or corrupted .tka file.	TankaWindow		Nieprawidłowy lub uszkodzony plik .tka.
 Import archive (.tka)…	TankaWindow		Importuj archiwum (.tka)…
+Cancel	EditorSettingsWindow		Anuluj
 Notebook	TankaWindow		Notatnik
 OK	TankaWindow		OK
 New notebook (Alt+B)	TankaWindow		Nowy notatnik (Alt+B)
+System fixed font	EditorSettingsWindow		Systemowa czcionka o stałej szerokości
 Search (Alt+F)	TankaWindow		Szukaj (Alt+F)
 Bulleted list (- item)	TankaWindow		Lista punktowana (- element)
 Version 1.2	AboutWindow		Wersja 1.2

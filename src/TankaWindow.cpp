@@ -304,6 +304,7 @@ TankaWindow::TankaWindow()
 	fSpellChecker.InitForLanguage(fSettings.language);
 	BuildLayout();
 	fBodyEdit->SetSpellChecker(&fSpellChecker);
+	fBodyEdit->SetSpellCheckEnabled(fSettings.spellCheck);
 	ApplyModernTheme();
 	SetViewMode(static_cast<ViewMode>(fSettings.viewMode));
 	ReloadNotebooks(0);
@@ -324,6 +325,7 @@ TankaWindow::~TankaWindow()
 	fSettings.editorWeight0 = fEditorSplit->ItemWeight(0);
 	fSettings.editorWeight1 = fEditorSplit->ItemWeight(1);
 	fSettings.viewMode = static_cast<int32>(fViewMode);
+	fSettings.spellCheck = fBodyEdit->IsSpellCheckEnabled();
 	SettingsManager::Save(fSettings);
 }
 
@@ -1416,6 +1418,7 @@ void TankaWindow::MessageReceived(BMessage* msg)
 			SetViewMode(static_cast<ViewMode>((fViewMode + 1) % 3));
 			break;
 		case MSG_EDITOR_SETTINGS: {
+			fSettings.spellCheck = fBodyEdit->IsSpellCheckEnabled();
 			(new EditorSettingsWindow(BMessenger(this), MSG_APPLY_EDITOR_SETTINGS, fSettings))->Show();
 			break;
 		}
@@ -1427,6 +1430,8 @@ void TankaWindow::MessageReceived(BMessage* msg)
 			msg->FindBool("ed_use_bg", &fSettings.useCustomEditorBg);
 			msg->FindColor("ed_bg_color", &fSettings.editorBgColor);
 			msg->FindBool("ed_line_numbers", &fSettings.showLineNumbers);
+			if (msg->FindBool("ed_spell_check", &fSettings.spellCheck) == B_OK)
+				fBodyEdit->SetSpellCheckEnabled(fSettings.spellCheck);
 			ApplyModernTheme();
 			SettingsManager::Save(fSettings);
 			break;

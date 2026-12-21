@@ -20,6 +20,7 @@ struct AppSettings {
 	bool useCustomEditorBg;
 	rgb_color editorBgColor;
 	bool showLineNumbers;
+	bool spellCheck;
 	std::string language;
 
 	AppSettings()

@@ -4,29 +4,35 @@
 #include "SettingsManager.h"
 #include <Messenger.h>
 #include <Window.h>
+#include <string>
 
 class BCheckBox;
 class BColorControl;
 class BMenuField;
-class BSlider;
+class BStringView;
 
 class EditorSettingsWindow : public BWindow {
 public:
-	EditorSettingsWindow(BMessenger target, uint32 updateMsg, const AppSettings& current);
+	EditorSettingsWindow(BMessenger target, uint32 applyMsg,
+		const AppSettings& current);
+
 	void MessageReceived(BMessage* msg) override;
 
 private:
-	void SendUpdatedSettings();
+	void UpdateSample();
 
 	BMessenger fTarget;
-	uint32 fUpdateMsg;
-	AppSettings fSettings;
+	uint32 fApplyMsg;
+	std::string fSelectedFamily;
+	float fSelectedSize;
 
-	BMenuField* fFontMenuField;
-	BSlider* fSizeSlider;
+	BMenuField* fFontField;
+	BMenuField* fSizeField;
 	BCheckBox* fLineNumbersCheck;
-	BCheckBox* fCustomBgCheck;
+	BCheckBox* fSpellCheckBox;
+	BCheckBox* fUseCustomBgCheck;
 	BColorControl* fColorControl;
+	BStringView* fPreviewSample;
 };
 
 #endif // EDITOR_SETTINGS_WINDOW_H
