@@ -10,6 +10,7 @@ public:
 	TankaApp();
 	void ReadyToRun() override;
 	void RefsReceived(BMessage* message) override;
+	bool QuitRequested() override;
 
 private:
 	TankaWindow* fWindow;

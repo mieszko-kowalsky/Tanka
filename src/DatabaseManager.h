@@ -62,6 +62,7 @@ public:
 	std::vector<TagInfo> GetAllTags();
 	std::vector<NoteSummary> SearchNotesByTag(const std::string& tag);
 	std::vector<NoteSummary> FindNotesByTitle(const std::string& title);
+	std::vector<NoteSummary> FindBacklinks(int64_t excludeId, const std::string& title);
 
 private:
 	void InitSchema();

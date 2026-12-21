@@ -21,6 +21,7 @@ struct AppSettings {
 	rgb_color editorBgColor;
 	bool showLineNumbers;
 	bool spellCheck;
+	bool autoBackup;
 	std::string language;
 
 	AppSettings()
@@ -36,6 +37,8 @@ struct AppSettings {
 		  useCustomEditorBg(false),
 		  editorBgColor(ui_color(B_DOCUMENT_BACKGROUND_COLOR)),
 		  showLineNumbers(true),
+		  spellCheck(true),
+		  autoBackup(true),
 		  language("auto")
 	{
 	}

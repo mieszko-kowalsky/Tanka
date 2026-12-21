@@ -11,6 +11,7 @@
 #include "NoteItem.h"
 #include "TagItem.h"
 #include "NotebookDialog.h"
+#include "QuickSwitcherWindow.h"
 #include "NotebookItem.h"
 #include "VectorIcons.h"
 
@@ -26,6 +27,8 @@
 #define B_TRANSLATION_CONTEXT "TankaWindow"
 #include <File.h>
 #include <FilePanel.h>
+#include <Directory.h>
+#include <FindDirectory.h>
 #include <Path.h>
 #include <Application.h>
 #include <LayoutBuilder.h>
@@ -41,6 +44,10 @@
 #include <TextView.h>
 #include <ToolBar.h>
 #include <sstream>
+#include <algorithm>
+#include <ctime>
+#include <dirent.h>
+#include <sys/stat.h>
 
 class TkaRefFilter : public BRefFilter {
 public:
@@ -55,6 +62,11 @@ public:
 
 enum {
 	MSG_NEW_NOTE = 'newn',
+	MSG_NEW_NOTE_MENU = 'nwnm',
+	MSG_TPL_MEETING = 'tpl1',
+	MSG_TPL_DAILY = 'tpl2',
+	MSG_TPL_JOURNAL = 'tpl3',
+	MSG_TPL_PROJECT = 'tpl4',
 	MSG_DEL_NOTE = 'deln',
 	MSG_RESTORE_NOTE = 'rsnt',
 	MSG_EMPTY_TRASH = 'emtr',
@@ -86,6 +98,7 @@ enum {
 	MSG_SELECT_NOTE = 'seln',
 	MSG_SEARCH = 'srch',
 	MSG_FOCUS_SEARCH = 'fsrc',
+	MSG_QUICK_SWITCHER = 'qksw',
 	MSG_CLEAR_SEARCH = 'csrc',
 	MSG_TOGGLE_FIND_BAR = 'tgfb',
 	MSG_FIND_NEXT = 'fdnx',
@@ -357,6 +370,70 @@ TankaWindow::~TankaWindow()
 	SettingsManager::Save(fSettings);
 }
 
+bool TankaWindow::QuitRequested()
+{
+	SaveCurrentNote();
+	fSettings.windowFrame = Frame();
+	fSettings.colWeight0 = fMainSplit->ItemWeight(0);
+	fSettings.colWeight1 = fMainSplit->ItemWeight(1);
+	fSettings.colWeight2 = fMainSplit->ItemWeight(2);
+	fSettings.editorWeight0 = fEditorSplit->ItemWeight(0);
+	fSettings.editorWeight1 = fEditorSplit->ItemWeight(1);
+	fSettings.viewMode = static_cast<int32>(fViewMode);
+	fSettings.spellCheck = fBodyEdit->IsSpellCheckEnabled();
+	SettingsManager::Save(fSettings);
+
+	if (fSettings.autoBackup) {
+		BPath settingsPath;
+		if (find_directory(B_USER_SETTINGS_DIRECTORY, &settingsPath) == B_OK) {
+			settingsPath.Append("Tanka");
+			std::string baseDir = settingsPath.Path();
+			std::string dbPath = baseDir + "/tanka.db";
+			std::string bkpDir = baseDir + "/backups";
+			create_directory(bkpDir.c_str(), 0755);
+
+			time_t now = time(nullptr);
+			struct tm tmInfo;
+			localtime_r(&now, &tmInfo);
+			char stamp[40];
+			strftime(stamp, sizeof(stamp), "tanka_%Y-%m-%d_%H-%M-%S.db", &tmInfo);
+			std::string dstPath = bkpDir + "/" + stamp;
+
+			FILE* src = fopen(dbPath.c_str(), "rb");
+			if (src != nullptr) {
+				FILE* dst = fopen(dstPath.c_str(), "wb");
+				if (dst != nullptr) {
+					char buf[16384];
+					size_t n = 0;
+					while ((n = fread(buf, 1, sizeof(buf), src)) > 0)
+						fwrite(buf, 1, n, dst);
+					fclose(dst);
+				}
+				fclose(src);
+			}
+
+			DIR* dir = opendir(bkpDir.c_str());
+			if (dir != nullptr) {
+				std::vector<std::string> files;
+				struct dirent* ent = nullptr;
+				while ((ent = readdir(dir)) != nullptr) {
+					std::string fn(ent->d_name);
+					if (fn.rfind("tanka_", 0) == 0 && fn.size() > 3 && fn.substr(fn.size() - 3) == ".db")
+						files.push_back(bkpDir + "/" + fn);
+				}
+				closedir(dir);
+				std::sort(files.begin(), files.end());
+				while (files.size() > 5) {
+					remove(files.front().c_str());
+					files.erase(files.begin());
+				}
+			}
+		}
+	}
+
+	return BWindow::QuitRequested();
+}
+
 BMenuBar* TankaWindow::BuildMenuBar()
 {
 	BMenuBar* menuBar = new BMenuBar("menubar");
@@ -364,6 +441,16 @@ BMenuBar* TankaWindow::BuildMenuBar()
 	BMenu* fileMenu = new BMenu(B_TRANSLATE("File"));
 	fileMenu->AddItem(new IconMenuItem(B_TRANSLATE("New note"), new BMessage(MSG_NEW_NOTE),
 		VectorIcons::Create(VICON_NEW_NOTE, 16), 'N'));
+	BMenu* tplMenu = new BMenu(B_TRANSLATE("New from template"));
+	tplMenu->AddItem(new IconMenuItem(B_TRANSLATE("Meeting notes"), new BMessage(MSG_TPL_MEETING),
+		VectorIcons::Create(VICON_NEW_NOTE, 16)));
+	tplMenu->AddItem(new IconMenuItem(B_TRANSLATE("Daily plan & tasks"), new BMessage(MSG_TPL_DAILY),
+		VectorIcons::Create(VICON_MD_TASK, 16)));
+	tplMenu->AddItem(new IconMenuItem(B_TRANSLATE("Journal entry"), new BMessage(MSG_TPL_JOURNAL),
+		VectorIcons::Create(VICON_NEW_NOTE, 16)));
+	tplMenu->AddItem(new IconMenuItem(B_TRANSLATE("Project specification"), new BMessage(MSG_TPL_PROJECT),
+		VectorIcons::Create(VICON_OUTLINE, 16)));
+	fileMenu->AddItem(new IconMenuItem(tplMenu, VectorIcons::Create(VICON_NEW_NOTE, 16)));
 	fileMenu->AddItem(new IconMenuItem(B_TRANSLATE("New notebook…"), new BMessage(MSG_NEW_NOTEBOOK),
 		VectorIcons::Create(VICON_NEW_NOTEBOOK, 16), 'B'));
 	fileMenu->AddSeparatorItem();
@@ -399,6 +486,8 @@ BMenuBar* TankaWindow::BuildMenuBar()
 	editMenu->AddItem(fUndoMenuItem);
 	editMenu->AddItem(fRedoMenuItem);
 	editMenu->AddSeparatorItem();
+	editMenu->AddItem(new IconMenuItem(B_TRANSLATE("Quick switcher…"), new BMessage(MSG_QUICK_SWITCHER),
+		VectorIcons::Create(VICON_SEARCH, 16), 'K'));
 	editMenu->AddItem(new IconMenuItem(B_TRANSLATE("Search notes"), new BMessage(MSG_FOCUS_SEARCH),
 		VectorIcons::Create(VICON_SEARCH, 16), 'F'));
 	editMenu->AddItem(new IconMenuItem(B_TRANSLATE("Clear search"), new BMessage(MSG_CLEAR_SEARCH),
@@ -454,6 +543,8 @@ BPrivate::BToolBar* TankaWindow::BuildToolBar()
 
 	toolBar->AddAction(MSG_NEW_NOTE, this, VectorIcons::Create(VICON_NEW_NOTE, 32),
 		B_TRANSLATE("New note (Alt+N)"), B_TRANSLATE("New note"));
+	toolBar->AddAction(MSG_NEW_NOTE_MENU, this, VectorIcons::Create(VICON_DROPDOWN, 16),
+		B_TRANSLATE("New note from template"));
 	toolBar->AddAction(MSG_NEW_NOTEBOOK, this, VectorIcons::Create(VICON_NEW_NOTEBOOK, 32),
 		B_TRANSLATE("New notebook (Alt+B)"), B_TRANSLATE("Notebook"));
 	toolBar->AddAction(MSG_DEL_NOTE, this, VectorIcons::Create(VICON_DELETE, 32),
@@ -786,10 +877,24 @@ void TankaWindow::UpdatePreview()
 	if (fViewMode == VIEW_EDITOR_ONLY)
 		return;
 
+	std::string curTitle = fTitleEdit->Text();
 	std::string fullMd = "# ";
-	fullMd += fTitleEdit->Text();
+	fullMd += curTitle;
 	fullMd += "\n---\n";
 	fullMd += fBodyEdit->Text();
+
+	if (fCurrentNoteId >= 0 && !curTitle.empty()) {
+		auto backlinks = fDb.FindBacklinks(fCurrentNoteId, curTitle);
+		if (!backlinks.empty()) {
+			fullMd += "\n\n---\n### ";
+			fullMd += B_TRANSLATE("Backlinks");
+			fullMd += "\n";
+			for (const auto& bl : backlinks) {
+				fullMd += "- [[" + bl.title + "]]\n";
+			}
+		}
+	}
+
 	auto* pv = dynamic_cast<PreviewTextView*>(fPreviewView);
 	MarkdownRenderer::RenderToTextView(fullMd, fPreviewView, pv ? &pv->Links() : nullptr, pv ? &pv->Tasks() : nullptr);
 }
@@ -884,6 +989,69 @@ void TankaWindow::MessageReceived(BMessage* msg)
 					}
 				}
 			}
+			break;
+		}
+		case MSG_NEW_NOTE_MENU: {
+			BPopUpMenu* tplMenu = new BPopUpMenu("tb_tpl_menu", false, false);
+			tplMenu->AddItem(new IconMenuItem(B_TRANSLATE("Meeting notes"), new BMessage(MSG_TPL_MEETING),
+				VectorIcons::Create(VICON_NEW_NOTE, 16)));
+			tplMenu->AddItem(new IconMenuItem(B_TRANSLATE("Daily plan & tasks"), new BMessage(MSG_TPL_DAILY),
+				VectorIcons::Create(VICON_MD_TASK, 16)));
+			tplMenu->AddItem(new IconMenuItem(B_TRANSLATE("Journal entry"), new BMessage(MSG_TPL_JOURNAL),
+				VectorIcons::Create(VICON_NEW_NOTE, 16)));
+			tplMenu->AddItem(new IconMenuItem(B_TRANSLATE("Project specification"), new BMessage(MSG_TPL_PROJECT),
+				VectorIcons::Create(VICON_OUTLINE, 16)));
+			tplMenu->SetTargetForItems(this);
+
+			BPoint pt = fToolBar->ConvertToScreen(BPoint(76, fToolBar->Bounds().bottom));
+			BView* btn = fToolBar->FindView("nwnm");
+			if (btn != nullptr)
+				pt = btn->ConvertToScreen(BPoint(0, btn->Bounds().bottom));
+			tplMenu->Go(pt, true, true, true);
+			break;
+		}
+		case MSG_QUICK_SWITCHER: {
+			SaveCurrentNote();
+			(new QuickSwitcherWindow(fDb, BMessenger(this), MSG_OPEN_NOTE_ID))->Show();
+			break;
+		}
+		case MSG_TPL_MEETING:
+		case MSG_TPL_DAILY:
+		case MSG_TPL_JOURNAL:
+		case MSG_TPL_PROJECT: {
+			SaveCurrentNote();
+			int64_t targetNb = fCurrentNotebookId;
+			if (targetNb <= 0) {
+				auto nbs = fDb.GetNotebooks();
+				targetNb = nbs.empty() ? fDb.CreateNotebook(B_TRANSLATE("General")) : nbs[0].id;
+				if (nbs.empty()) ReloadNotebooks(0);
+			}
+			time_t now = time(nullptr);
+			struct tm tmInfo;
+			localtime_r(&now, &tmInfo);
+			char dateBuf[32];
+			strftime(dateBuf, sizeof(dateBuf), "%Y-%m-%d", &tmInfo);
+
+			BString title, body;
+			if (msg->what == MSG_TPL_MEETING) {
+				title.SetToFormat(B_TRANSLATE("Meeting — %s"), dateBuf);
+				body = B_TRANSLATE("## Participants\n- \n\n## Agenda\n1. \n\n## Decisions & Action Items\n- [ ] \n");
+			} else if (msg->what == MSG_TPL_DAILY) {
+				title.SetToFormat(B_TRANSLATE("Daily plan — %s"), dateBuf);
+				body = B_TRANSLATE("## Top Priorities\n- [ ] \n- [ ] \n\n## Tasks\n- [ ] \n\n## Notes\n\n");
+			} else if (msg->what == MSG_TPL_JOURNAL) {
+				title.SetToFormat(B_TRANSLATE("Journal — %s"), dateBuf);
+				body = B_TRANSLATE("## Highlights of the day\n- \n\n## Thoughts & Reflections\n\n");
+			} else {
+				title.SetToFormat(B_TRANSLATE("Project — %s"), dateBuf);
+				body = B_TRANSLATE("## Goal\n\n## Milestones\n- [ ] Phase 1\n- [ ] Phase 2\n\n## Technical Notes\n```\n\n```\n");
+			}
+			fDb.CreateNote(targetNb, title.String(), body.String());
+			ReloadNotes(fSearchBox->Text());
+			if (fNotesList->CountItems() > 0)
+				fNotesList->Select(0);
+			fTitleEdit->MakeFocus(true);
+			fTitleEdit->SelectAll();
 			break;
 		}
 		case MSG_NEW_NOTE: {
@@ -1949,6 +2117,7 @@ void TankaWindow::MessageReceived(BMessage* msg)
 			msg->FindBool("ed_line_numbers", &fSettings.showLineNumbers);
 			if (msg->FindBool("ed_spell_check", &fSettings.spellCheck) == B_OK)
 				fBodyEdit->SetSpellCheckEnabled(fSettings.spellCheck);
+			msg->FindBool("ed_auto_backup", &fSettings.autoBackup);
 			ApplyModernTheme();
 			SettingsManager::Save(fSettings);
 			break;

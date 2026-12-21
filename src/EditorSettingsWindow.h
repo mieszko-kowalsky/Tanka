@@ -30,6 +30,7 @@ private:
 	BMenuField* fSizeField;
 	BCheckBox* fLineNumbersCheck;
 	BCheckBox* fSpellCheckBox;
+	BCheckBox* fAutoBackupBox;
 	BCheckBox* fUseCustomBgCheck;
 	BColorControl* fColorControl;
 	BStringView* fPreviewSample;

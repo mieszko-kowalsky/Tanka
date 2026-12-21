@@ -46,7 +46,7 @@ The repository includes an automated packaging script that compiles the binary, 
 
 ```sh
 ./build_package.sh
-pkgman install ~/tanka-1.3.0-1-x86_64.hpkg
+pkgman install ~/tanka-1.4.0-1-x86_64.hpkg
 ```
 
 ## Data Storage

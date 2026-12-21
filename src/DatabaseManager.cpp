@@ -533,3 +533,43 @@ std::vector<NoteSummary> DatabaseManager::GetTrashNotes()
 	sqlite3_finalize(stmt);
 	return res;
 }
+
+std::vector<NoteSummary> DatabaseManager::FindBacklinks(int64_t excludeId, const std::string& title)
+{
+	std::vector<NoteSummary> res;
+	if (title.empty())
+		return res;
+
+	std::string needle = "[[" + title + "]]";
+	for (char& ch : needle) {
+		if (static_cast<unsigned char>(ch) < 0x80)
+			ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+	}
+
+	sqlite3_stmt* stmt = nullptr;
+	if (sqlite3_prepare_v2(fDb,
+		"SELECT id, notebook_id, title, substr(body, 1, 90), COALESCE(pinned, 0), body FROM notes "
+		"WHERE COALESCE(deleted, 0) = 0 AND id != ? ORDER BY updated_at DESC;", -1, &stmt, nullptr) != SQLITE_OK)
+		return res;
+
+	sqlite3_bind_int64(stmt, 1, excludeId);
+
+	while (sqlite3_step(stmt) == SQLITE_ROW) {
+		int64_t id = sqlite3_column_int64(stmt, 0);
+		int64_t nbId = sqlite3_column_int64(stmt, 1);
+		const char* t = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2));
+		const char* snip = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
+		bool isPinned = (sqlite3_column_int(stmt, 4) != 0);
+		const char* bodyRaw = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 5));
+		std::string bodyLower = bodyRaw ? bodyRaw : "";
+		for (char& ch : bodyLower) {
+			if (static_cast<unsigned char>(ch) < 0x80)
+				ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+		}
+		if (bodyLower.find(needle) != std::string::npos) {
+			res.push_back({ id, nbId, t ? t : "", snip ? snip : "", isPinned });
+		}
+	}
+	sqlite3_finalize(stmt);
+	return res;
+}

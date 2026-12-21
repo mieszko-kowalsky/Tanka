@@ -37,6 +37,7 @@ public:
 
 	void MessageReceived(BMessage* msg) override;
 	void DispatchMessage(BMessage* message, BHandler* handler) override;
+	bool QuitRequested() override;
 
 private:
 	void BuildLayout();

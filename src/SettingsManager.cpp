@@ -6,21 +6,21 @@
 #include <Message.h>
 #include <Path.h>
 
-static bool GetSettingsPath(BPath& outPath)
+static status_t GetSettingsPath(BPath& path)
 {
-	if (find_directory(B_USER_SETTINGS_DIRECTORY, &outPath) != B_OK)
-		return false;
-
-	outPath.Append("Tanka");
-	create_directory(outPath.Path(), 0755);
-	outPath.Append("settings.msg");
-	return true;
+	status_t status = find_directory(B_USER_SETTINGS_DIRECTORY, &path);
+	if (status != B_OK)
+		return status;
+	path.Append("Tanka");
+	create_directory(path.Path(), 0755);
+	path.Append("settings.msg");
+	return B_OK;
 }
 
-void SettingsManager::Load(AppSettings& settings)
+void SettingsManager::Load(AppSettings& outSettings)
 {
 	BPath path;
-	if (!GetSettingsPath(path))
+	if (GetSettingsPath(path) != B_OK)
 		return;
 
 	BFile file(path.Path(), B_READ_ONLY);
@@ -31,58 +31,33 @@ void SettingsManager::Load(AppSettings& settings)
 	if (msg.Unflatten(&file) != B_OK)
 		return;
 
-	BRect frame;
-	if (msg.FindRect("window_frame", &frame) == B_OK && frame.IsValid())
-		settings.windowFrame = frame;
+	msg.FindRect("window_frame", &outSettings.windowFrame);
+	msg.FindFloat("col_w0", &outSettings.colWeight0);
+	msg.FindFloat("col_w1", &outSettings.colWeight1);
+	msg.FindFloat("col_w2", &outSettings.colWeight2);
+	msg.FindFloat("ed_w0", &outSettings.editorWeight0);
+	msg.FindFloat("ed_w1", &outSettings.editorWeight1);
+	msg.FindInt32("view_mode", &outSettings.viewMode);
 
-	float w0 = 0, w1 = 0, w2 = 0;
-	if (msg.FindFloat("col_w0", &w0) == B_OK && msg.FindFloat("col_w1", &w1) == B_OK
-		&& msg.FindFloat("col_w2", &w2) == B_OK && w0 > 0.05f && w1 > 0.05f && w2 > 0.1f) {
-		settings.colWeight0 = w0;
-		settings.colWeight1 = w1;
-		settings.colWeight2 = w2;
-	}
+	BString fam;
+	if (msg.FindString("ed_font_family", &fam) == B_OK)
+		outSettings.editorFontFamily = fam.String();
+	msg.FindFloat("ed_font_size", &outSettings.editorFontSize);
+	msg.FindBool("ed_use_bg", &outSettings.useCustomEditorBg);
+	msg.FindColor("ed_bg_color", &outSettings.editorBgColor);
+	msg.FindBool("show_line_numbers", &outSettings.showLineNumbers);
+	msg.FindBool("spell_check", &outSettings.spellCheck);
+	msg.FindBool("auto_backup", &outSettings.autoBackup);
 
-	float ew0 = 0, ew1 = 0;
-	if (msg.FindFloat("ed_w0", &ew0) == B_OK && msg.FindFloat("ed_w1", &ew1) == B_OK
-		&& ew0 > 0.1f && ew1 > 0.1f) {
-		settings.editorWeight0 = ew0;
-		settings.editorWeight1 = ew1;
-	}
-
-	int32 mode = 0;
-	if (msg.FindInt32("view_mode", &mode) == B_OK && mode >= 0 && mode <= 2)
-		settings.viewMode = mode;
-
-	const char* family = nullptr;
-	if (msg.FindString("ed_font_family", &family) == B_OK && family != nullptr)
-		settings.editorFontFamily = family;
-
-	float fontSize = 0;
-	if (msg.FindFloat("ed_font_size", &fontSize) == B_OK && fontSize >= 8.0f && fontSize <= 48.0f)
-		settings.editorFontSize = fontSize;
-
-	bool useBg = false;
-	if (msg.FindBool("ed_use_bg", &useBg) == B_OK)
-		settings.useCustomEditorBg = useBg;
-
-	rgb_color bgCol;
-	if (msg.FindColor("ed_bg_color", &bgCol) == B_OK)
-		settings.editorBgColor = bgCol;
-
-	bool lineNums = true;
-	if (msg.FindBool("ed_line_numbers", &lineNums) == B_OK)
-		settings.showLineNumbers = lineNums;
-
-	const char* lang = nullptr;
-	if (msg.FindString("language", &lang) == B_OK && lang != nullptr)
-		settings.language = lang;
+	BString lang;
+	if (msg.FindString("language", &lang) == B_OK)
+		outSettings.language = lang.String();
 }
 
 void SettingsManager::Save(const AppSettings& settings)
 {
 	BPath path;
-	if (!GetSettingsPath(path))
+	if (GetSettingsPath(path) != B_OK)
 		return;
 
 	BMessage msg('tkst');
@@ -97,7 +72,9 @@ void SettingsManager::Save(const AppSettings& settings)
 	msg.AddFloat("ed_font_size", settings.editorFontSize);
 	msg.AddBool("ed_use_bg", settings.useCustomEditorBg);
 	msg.AddColor("ed_bg_color", settings.editorBgColor);
-	msg.AddBool("ed_line_numbers", settings.showLineNumbers);
+	msg.AddBool("show_line_numbers", settings.showLineNumbers);
+	msg.AddBool("spell_check", settings.spellCheck);
+	msg.AddBool("auto_backup", settings.autoBackup);
 	msg.AddString("language", settings.language.c_str());
 
 	BFile file(path.Path(), B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);

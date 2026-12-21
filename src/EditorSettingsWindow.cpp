@@ -81,6 +81,9 @@ EditorSettingsWindow::EditorSettingsWindow(BMessenger target, uint32 applyMsg,
 	fSpellCheckBox = new BCheckBox("spell_chk", B_TRANSLATE("Check spelling while typing"), nullptr);
 	fSpellCheckBox->SetValue(current.spellCheck ? B_CONTROL_ON : B_CONTROL_OFF);
 
+	fAutoBackupBox = new BCheckBox("auto_bkp", B_TRANSLATE("Automatic database backup on exit (keep last 5)"), nullptr);
+	fAutoBackupBox->SetValue(current.autoBackup ? B_CONTROL_ON : B_CONTROL_OFF);
+
 	fUseCustomBgCheck = new BCheckBox("use_bg", B_TRANSLATE("Use custom editor background color"),
 		new BMessage(MSG_TOGGLE_CUSTOM_BG));
 	fUseCustomBgCheck->SetValue(current.useCustomEditorBg ? B_CONTROL_ON : B_CONTROL_OFF);
@@ -107,6 +110,7 @@ EditorSettingsWindow::EditorSettingsWindow(BMessenger target, uint32 applyMsg,
 		.End()
 		.Add(fLineNumbersCheck)
 		.Add(fSpellCheckBox)
+		.Add(fAutoBackupBox)
 		.Add(new BSeparatorView(B_HORIZONTAL))
 		.Add(fUseCustomBgCheck)
 		.Add(fColorControl)
@@ -171,6 +175,7 @@ void EditorSettingsWindow::MessageReceived(BMessage* msg)
 			fSelectedSize = 13.0f;
 			fLineNumbersCheck->SetValue(B_CONTROL_ON);
 			fSpellCheckBox->SetValue(B_CONTROL_ON);
+			fAutoBackupBox->SetValue(B_CONTROL_ON);
 			fUseCustomBgCheck->SetValue(B_CONTROL_OFF);
 			fColorControl->SetValue(make_color(30, 34, 42));
 			fColorControl->SetEnabled(false);
@@ -185,6 +190,7 @@ void EditorSettingsWindow::MessageReceived(BMessage* msg)
 			apply.AddColor("ed_bg_color", fColorControl->ValueAsColor());
 			apply.AddBool("ed_line_numbers", fLineNumbersCheck->Value() == B_CONTROL_ON);
 			apply.AddBool("ed_spell_check", fSpellCheckBox->Value() == B_CONTROL_ON);
+			apply.AddBool("ed_auto_backup", fAutoBackupBox->Value() == B_CONTROL_ON);
 			fTarget.SendMessage(&apply);
 			PostMessage(B_QUIT_REQUESTED);
 			break;

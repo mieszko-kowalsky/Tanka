@@ -527,6 +527,16 @@ BBitmap* VectorIcons::Create(VectorIconType type, float size)
 			view->FillRect(BRect(m + 4.5f, r - 3, r, r - 1));
 			break;
 		}
+		case VICON_DROPDOWN: {
+			BPoint tri[3] = {
+				BPoint(mid - 3.5f, mid - 1.5f),
+				BPoint(mid + 3.5f, mid - 1.5f),
+				BPoint(mid, mid + 3.0f)
+			};
+			view->SetHighColor(make_color(203, 213, 224));
+			view->FillPolygon(tri, 3);
+			break;
+		}
 		case VICON_INFO: {
 			view->SetHighColor(make_color(66, 153, 225));
 			view->FillEllipse(BPoint(mid, mid), s * 0.34f, s * 0.34f);

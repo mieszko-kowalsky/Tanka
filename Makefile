@@ -8,6 +8,7 @@ SRCS = \
 	src/DatabaseManager.cpp \
 	src/SettingsManager.cpp \
 	src/SpellChecker.cpp \
+	src/QuickSwitcherWindow.cpp \
 	src/VectorIcons.cpp \
 	src/IconMenuItem.cpp \
 	src/MarkdownRenderer.cpp \

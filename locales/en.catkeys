@@ -1,16 +1,22 @@
-1	English	application/x-vnd.Tanka	1847843735
+1	English	application/x-vnd.Tanka	363875727
+New from template	TankaWindow		New from template
 Edit	TankaWindow		Edit
   Lines: %d   |   Words: %d   |   Characters: %d	TankaWindow		  Lines: %d   |   Words: %d   |   Characters: %d
 Select all	MarkdownEditorView		Select all
 Error while saving .tka file.	TankaWindow		Error while saving .tka file.
 Save	TankaWindow		Save
 Editor only	TankaWindow		Editor only
+Daily plan & tasks	TankaWindow		Daily plan & tasks
 Find:	TankaWindow		Find:
+Project — %s	TankaWindow		Project — %s
 Code block (``` ... ```)	TankaWindow		Code block (``` ... ```)
+Quick switcher…	TankaWindow		Quick switcher…
 Note exported to HTML.	TankaWindow		Note exported to HTML.
 Quit	TankaWindow		Quit
+New note from template	TankaWindow		New note from template
 Blockquote (> text)	TankaWindow		Blockquote (> text)
 Help	TankaWindow		Help
+Backlinks	TankaWindow		Backlinks
 Cut	MarkdownEditorView		Cut
 Export note to HTML…	NotesListView		Export note to HTML…
 Author: Mieszko Kowalsky <mieszko.kowalsky@gmail.com>	AboutWindow		Author: Mieszko Kowalsky <mieszko.kowalsky@gmail.com>
@@ -31,9 +37,11 @@ Exporting…	TankaWindow		Exporting…
 Delete notebook	TankaWindow		Delete notebook
 Insert image (![alt](path))	TankaWindow		Insert image (![alt](path))
 Undo (Alt+Z)	TankaWindow		Undo (Alt+Z)
-Restore note	NotesListView		Restore note
 Editor font and background settings (Alt+,)	TankaWindow		Editor font and background settings (Alt+,)
+Restore note	NotesListView		Restore note
 Trash (%d)	TankaWindow		Trash (%d)
+Journal — %s	TankaWindow		Journal — %s
+Quick switcher	QuickSwitcherWindow		Quick switcher
 All notes	TankaWindow		All notes
 Pin to top	NotesListView		Pin to top
 Notebook name:	NotebookDialog		Notebook name:
@@ -47,6 +55,7 @@ Show line numbers	EditorSettingsWindow		Show line numbers
 Size:	EditorSettingsWindow		Size:
 Search	TankaWindow		Search
 Unpin note	NotesListView		Unpin note
+## Highlights of the day\n- \n\n## Thoughts & Reflections\n\n	TankaWindow		## Highlights of the day\n- \n\n## Thoughts & Reflections\n\n
 Export note to Markdown (.md)	TankaWindow		Export note to Markdown (.md)
 Font:	EditorSettingsWindow		Font:
 Delete note	NotesListView		Delete note
@@ -66,8 +75,8 @@ Move to notebook	NotesListView		Move to notebook
 Delete notebook	NotebooksListView		Delete notebook
 Clear search	TankaWindow		Clear search
 General	TankaWindow		General
-About Tanka…	TankaWindow		About Tanka…
 Redo (Alt+Shift+Z)	TankaWindow		Redo (Alt+Shift+Z)
+About Tanka…	TankaWindow		About Tanka…
 Export .tka	TankaWindow		Export .tka
 Info	TankaWindow		Info
 (No headings in note)	TankaWindow		(No headings in note)
@@ -78,6 +87,7 @@ Are you sure you want to delete the selected note?	TankaWindow		Are you sure you
 Toggle search and list panel (Alt+])	TankaWindow		Toggle search and list panel (Alt+])
 Redo	TankaWindow		Redo
 Editor	TankaWindow		Editor
+Automatic database backup on exit (keep last 5)	EditorSettingsWindow		Automatic database backup on exit (keep last 5)
 Duplicate note	NotesListView		Duplicate note
 Toggle notebooks panel	TankaWindow		Toggle notebooks panel
 New note (Alt+N)	TankaWindow		New note (Alt+N)
@@ -85,17 +95,20 @@ Replace	TankaWindow		Replace
 Cancel	TankaWindow		Cancel
 Create	NotebookDialog		Create
 Imported notes from .tka archive: %d	TankaWindow		Imported notes from .tka archive: %d
+## Participants\n- \n\n## Agenda\n1. \n\n## Decisions & Action Items\n- [ ] \n	TankaWindow		## Participants\n- \n\n## Agenda\n1. \n\n## Decisions & Action Items\n- [ ] \n
 Save notes archive (.tka)	TankaWindow		Save notes archive (.tka)
 Strikethrough (~~text~~)	TankaWindow		Strikethrough (~~text~~)
 Select .tka archive file to import	TankaWindow		Select .tka archive file to import
 Delete note (Alt+D)	TankaWindow		Delete note (Alt+D)
+## Goal\n\n## Milestones\n- [ ] Phase 1\n- [ ] Phase 2\n\n## Technical Notes\n```\n\n```\n	TankaWindow		## Goal\n\n## Milestones\n- [ ] Phase 1\n- [ ] Phase 2\n\n## Technical Notes\n```\n\n```\n
 Editor settings…	TankaWindow		Editor settings…
 Saved notes to .tka archive: %d	TankaWindow		Saved notes to .tka archive: %d
-File	TankaWindow		File
 AaBbCc 0123 — # Heading **Bold** `code`	EditorSettingsWindow		AaBbCc 0123 — # Heading **Bold** `code`
+File	TankaWindow		File
 Undo	TankaWindow		Undo
-Apply	EditorSettingsWindow		Apply
+Meeting — %s	TankaWindow		Meeting — %s
 Default (be_fixed_font)	EditorSettingsWindow		Default (be_fixed_font)
+Apply	EditorSettingsWindow		Apply
 Highlight (==text==)	TankaWindow		Highlight (==text==)
 Select image file	TankaWindow		Select image file
 Task list (- [ ] task)	TankaWindow		Task list (- [ ] task)
@@ -103,10 +116,10 @@ Rename notebook	TankaWindow		Rename notebook
 Note link ([[Note title]])	TankaWindow		Note link ([[Note title]])
 Delete permanently	NotesListView		Delete permanently
 Export to .md…	NotebooksListView		Export to .md…
+Heading 1 (# Title)	TankaWindow		Heading 1 (# Title)
 Use custom editor background color	EditorSettingsWindow		Use custom editor background color
 Export note to .md…	NotesListView		Export note to .md…
 Search notes	TankaWindow		Search notes
-Heading 1 (# Title)	TankaWindow		Heading 1 (# Title)
 Select a specific notebook to delete.	TankaWindow		Select a specific notebook to delete.
 Editor + Preview	TankaWindow		Editor + Preview
 Notebooks	TankaWindow		Notebooks
@@ -123,8 +136,11 @@ Editor settings	EditorSettingsWindow		Editor settings
 Export note to HTML	TankaWindow		Export note to HTML
 Search:	TankaWindow		Search:
 New note	TankaWindow		New note
+Meeting notes	TankaWindow		Meeting notes
+## Top Priorities\n- [ ] \n- [ ] \n\n## Tasks\n- [ ] \n\n## Notes\n\n	TankaWindow		## Top Priorities\n- [ ] \n- [ ] \n\n## Tasks\n- [ ] \n\n## Notes\n\n
 Language	TankaWindow		Language
 Import .tka	TankaWindow		Import .tka
+Version 1.4	AboutWindow		Version 1.4
 Bold (**text**)	TankaWindow		Bold (**text**)
 Insert Markdown table	TankaWindow		Insert Markdown table
 Document outline (headings)	TankaWindow		Document outline (headings)
@@ -138,13 +154,14 @@ Language preference saved. Please restart Tanka to apply the new language.	Tanka
 Heading 3 (### Section)	TankaWindow		Heading 3 (### Section)
 Delete all	TankaWindow		Delete all
 Add \"%s\" to dictionary	MarkdownEditorView		Add \"%s\" to dictionary
-Version 1.3	AboutWindow		Version 1.3
 Replace:	TankaWindow		Replace:
 Inline code (`code`)	TankaWindow		Inline code (`code`)
 Invalid or corrupted .tka file.	TankaWindow		Invalid or corrupted .tka file.
 Note exported to PDF.	TankaWindow		Note exported to PDF.
 Import archive (.tka)…	TankaWindow		Import archive (.tka)…
 Cancel	EditorSettingsWindow		Cancel
+Daily plan — %s	TankaWindow		Daily plan — %s
+Journal entry	TankaWindow		Journal entry
 Notebook	TankaWindow		Notebook
 OK	TankaWindow		OK
 New notebook (Alt+B)	TankaWindow		New notebook (Alt+B)
@@ -153,11 +170,13 @@ Empty trash…	NotebooksListView		Empty trash…
 Search (Alt+F)	TankaWindow		Search (Alt+F)
 Bulleted list (- item)	TankaWindow		Bulleted list (- item)
 Exported notes to Markdown (.md): %d	TankaWindow		Exported notes to Markdown (.md): %d
+(Untitled)	QuickSwitcherWindow		(Untitled)
 Next	TankaWindow		Next
 Paste	MarkdownEditorView		Paste
+Project specification	TankaWindow		Project specification
 Exporting notes to Markdown (.md)…	TankaWindow		Exporting notes to Markdown (.md)…
-Export note to PDF…	TankaWindow		Export note to PDF…
 Heading 2 (## Subtitle)	TankaWindow		Heading 2 (## Subtitle)
+Export note to PDF…	TankaWindow		Export note to PDF…
 Switch view: Split / Editor / Preview (Alt+1/2/3)	TankaWindow		Switch view: Split / Editor / Preview (Alt+1/2/3)
 Print…	TankaWindow		Print…
 Creating .tka backup archive…	TankaWindow		Creating .tka backup archive…
