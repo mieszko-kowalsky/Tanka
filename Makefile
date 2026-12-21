@@ -7,6 +7,7 @@ SRCS = \
 	src/TankaApp.cpp \
 	src/DatabaseManager.cpp \
 	src/SettingsManager.cpp \
+	src/SpellChecker.cpp \
 	src/VectorIcons.cpp \
 	src/IconMenuItem.cpp \
 	src/MarkdownRenderer.cpp \
@@ -26,9 +27,9 @@ SRCS = \
 RDEFS = src/Tanka.rdef
 LOCALES = pl src/Tanka.rdef
 
-LIBS = be tracker translation shared sqlite3 localestub stdc++
+LIBS = be tracker translation textencoding shared sqlite3 localestub hunspell-1.7 stdc++
 
-SYSTEM_INCLUDE_PATHS = /boot/system/develop/headers/private/shared
+SYSTEM_INCLUDE_PATHS = /boot/system/develop/headers/private/shared /boot/system/develop/headers/hunspell
 LOCAL_INCLUDE_PATHS = src
 OPTIMIZE := FULL
 WARNINGS = ALL

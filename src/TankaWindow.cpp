@@ -210,11 +210,9 @@ public:
 		BRect b = Bounds();
 		BPoint c((b.left + b.right) * 0.5f, (b.top + b.bottom) * 0.5f);
 		SetFlags(Flags() | B_SUBPIXEL_PRECISE);
-		rgb_color bg = ui_color(B_DOCUMENT_BACKGROUND_COLOR);
-		bool isDark = (bg.red < 128);
-		SetHighColor(isDark ? make_color(95, 105, 118) : make_color(185, 195, 205));
-		FillEllipse(c, 6.5f, 6.5f);
-		SetHighColor(isDark ? make_color(240, 245, 250) : make_color(40, 50, 65));
+		SetHighColor(make_color(220, 53, 69));
+		FillEllipse(c, 7.0f, 7.0f);
+		SetHighColor(make_color(255, 255, 255));
 		SetPenSize(1.4f);
 		StrokeLine(BPoint(c.x - 2.8f, c.y - 2.8f), BPoint(c.x + 2.8f, c.y + 2.8f));
 		StrokeLine(BPoint(c.x + 2.8f, c.y - 2.8f), BPoint(c.x - 2.8f, c.y + 2.8f));
@@ -303,7 +301,9 @@ TankaWindow::TankaWindow()
 	ResizeTo(fSettings.windowFrame.Width(), fSettings.windowFrame.Height());
 
 	fDb.Open();
+	fSpellChecker.InitForLanguage(fSettings.language);
 	BuildLayout();
+	fBodyEdit->SetSpellChecker(&fSpellChecker);
 	ApplyModernTheme();
 	SetViewMode(static_cast<ViewMode>(fSettings.viewMode));
 	ReloadNotebooks(0);

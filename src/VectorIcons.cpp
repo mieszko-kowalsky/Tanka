@@ -455,6 +455,51 @@ BBitmap* VectorIcons::Create(VectorIconType type, float size)
 			view->StrokeRoundRect(BRect(m, m + 3, r - 3, r), 2.0f, 2.0f);
 			break;
 		}
+		case VICON_CUT: {
+			view->SetHighColor(make_color(246, 173, 85));
+			view->SetPenSize(1.5f);
+			view->StrokeEllipse(BPoint(m + 2.5f, r - 2.5f), 2.3f, 2.3f);
+			view->StrokeEllipse(BPoint(r - 2.5f, r - 2.5f), 2.3f, 2.3f);
+			view->SetHighColor(make_color(203, 213, 224));
+			view->StrokeLine(BPoint(m + 4.0f, r - 4.0f), BPoint(r - 2.0f, m));
+			view->StrokeLine(BPoint(r - 4.0f, r - 4.0f), BPoint(m + 2.0f, m));
+			break;
+		}
+		case VICON_COPY: {
+			view->SetHighColor(make_color(99, 179, 237));
+			view->SetPenSize(1.4f);
+			view->StrokeRoundRect(BRect(m + 3, m, r, r - 3), 1.5f, 1.5f);
+			view->SetHighColor(make_color(190, 227, 248));
+			view->FillRoundRect(BRect(m, m + 3, r - 3, r), 1.5f, 1.5f);
+			view->SetHighColor(make_color(49, 130, 206));
+			view->StrokeRoundRect(BRect(m, m + 3, r - 3, r), 1.5f, 1.5f);
+			break;
+		}
+		case VICON_PASTE: {
+			view->SetHighColor(make_color(214, 158, 46));
+			view->FillRoundRect(BRect(m + 1, m + 2, r - 1, r), 2.0f, 2.0f);
+			view->SetHighColor(make_color(247, 250, 252));
+			view->FillRect(BRect(m + 3, m + 4, r - 3, r - 2));
+			view->SetHighColor(make_color(160, 174, 192));
+			view->FillRoundRect(BRect(mid - 2.5f, m, mid + 2.5f, m + 3), 1.0f, 1.0f);
+			break;
+		}
+		case VICON_SELECT_ALL: {
+			view->SetHighColor(make_color(79, 209, 197));
+			view->SetPenSize(1.4f);
+			view->StrokeRect(BRect(m, m, r, r));
+			view->FillRect(BRect(m + 2.5f, m + 2.5f, r - 2.5f, m + 4.5f));
+			view->FillRect(BRect(m + 2.5f, mid - 1.0f, r - 2.5f, mid + 1.0f));
+			view->FillRect(BRect(m + 2.5f, r - 4.5f, r - 2.5f, r - 2.5f));
+			break;
+		}
+		case VICON_SPELL_CHECK: {
+			view->SetHighColor(make_color(72, 187, 120));
+			view->SetPenSize(1.8f);
+			view->StrokeLine(BPoint(m, mid + 1), BPoint(mid - 1, r - 1));
+			view->StrokeLine(BPoint(mid - 1, r - 1), BPoint(r, m + 1));
+			break;
+		}
 		case VICON_INFO: {
 			view->SetHighColor(make_color(66, 153, 225));
 			view->FillEllipse(BPoint(mid, mid), s * 0.34f, s * 0.34f);

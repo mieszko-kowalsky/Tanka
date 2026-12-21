@@ -4,6 +4,7 @@
 #include <Window.h>
 #include "DatabaseManager.h"
 #include "SettingsManager.h"
+#include "SpellChecker.h"
 
 class BFilePanel;
 class BListView;
@@ -59,6 +60,7 @@ private:
 	void DeleteCurrentNote();
 
 	DatabaseManager fDb;
+	SpellChecker fSpellChecker;
 	AppSettings fSettings;
 	int64_t fCurrentNotebookId;
 	std::string fCurrentTag;

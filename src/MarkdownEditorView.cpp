@@ -1,88 +1,151 @@
 #include "MarkdownEditorView.h"
+#include "IconMenuItem.h"
+#include "VectorIcons.h"
 
+#include <Catalog.h>
+#include <Clipboard.h>
+#include <Entry.h>
 #include <InterfaceDefs.h>
+#include <MenuItem.h>
+#include <NodeInfo.h>
+#include <Path.h>
+#include <PopUpMenu.h>
+#include <String.h>
+#include <Window.h>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <Entry.h>
-#include <NodeInfo.h>
-#include <Path.h>
-#include <String.h>
-#include <Window.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "MarkdownEditorView"
+
+enum {
+	MSG_CTX_UNDO = 'cxun',
+	MSG_CTX_REDO = 'cxrd',
+	MSG_CTX_CUT = 'cxct',
+	MSG_CTX_COPY = 'cxcp',
+	MSG_CTX_PASTE = 'cxps',
+	MSG_CTX_SELECT_ALL = 'cxsa',
+	MSG_CTX_FIND_REPLACE = 'cxfr',
+	MSG_CTX_TOGGLE_SPELL = 'cxts',
+	MSG_CTX_SPELL_REPLACE = 'cxsr',
+	MSG_CTX_SPELL_ADD = 'cxad'
+};
 
 MarkdownEditorView::MarkdownEditorView(const char* name, BHandler* target, uint32 changeMsg)
 	: BTextView(name),
 	  fTarget(target),
-	  fGutter(nullptr),
 	  fChangeMsg(changeMsg),
+	  fGutter(nullptr),
 	  fSuppressNotify(false),
 	  fBaseFont(be_fixed_font),
-	  fBgColor(ui_color(B_DOCUMENT_BACKGROUND_COLOR)),
 	  fHistoryIndex(-1),
 	  fSearchStart(-1),
-	  fSearchEnd(-1)
+	  fSearchEnd(-1),
+	  fSpellChecker(nullptr),
+	  fSpellCheckEnabled(true)
 {
 	SetStylable(true);
 	SetWordWrap(true);
+	SetDoesUndo(false);
+}
+
+void MarkdownEditorView::SetSpellChecker(SpellChecker* checker)
+{
+	fSpellChecker = checker;
+	HighlightSyntax();
+}
+
+void MarkdownEditorView::SetSpellCheckEnabled(bool enabled)
+{
+	fSpellCheckEnabled = enabled;
+	HighlightSyntax();
 }
 
 void MarkdownEditorView::ScrollTo(BPoint where)
 {
 	BTextView::ScrollTo(where);
-	if (fGutter != nullptr && !fGutter->IsHidden())
+	if (fGutter != nullptr)
 		fGutter->Invalidate();
 }
 
 void MarkdownEditorView::SetEditorStyle(const BFont& font, rgb_color bgColor)
 {
 	fBaseFont = font;
-	fBgColor = bgColor;
 	SetViewColor(bgColor);
 	HighlightSyntax();
-	Invalidate();
 }
 
 void MarkdownEditorView::SetPlainTextAndHighlight(const char* text)
 {
 	fSuppressNotify = true;
 	SetText(text ? text : "");
-	HighlightSyntax();
-	fHistory.clear();
-	fHistoryIndex = -1;
-	RecordSnapshot();
 	fSuppressNotify = false;
+
+	fHistory.clear();
+	fHistory.push_back(Text());
+	fHistoryIndex = 0;
+
+	HighlightSyntax();
+	if (fGutter != nullptr)
+		fGutter->Invalidate();
 }
 
 void MarkdownEditorView::RecordSnapshot()
 {
-	int32 s = 0, e = 0;
-	GetSelection(&s, &e);
-	EditorSnapshot snap{ Text() ? Text() : "", s, e };
-
-	if (fHistoryIndex >= 0 && fHistoryIndex < static_cast<int32>(fHistory.size())) {
-		if (fHistory[fHistoryIndex].text == snap.text)
-			return;
-		fHistory.erase(fHistory.begin() + fHistoryIndex + 1, fHistory.end());
+	std::string current(Text());
+	if (fHistoryIndex >= 0 && fHistoryIndex < static_cast<int32>(fHistory.size())
+		&& fHistory[fHistoryIndex] == current) {
+		return;
 	}
 
-	if (fHistory.size() >= 100) {
+	if (fHistoryIndex + 1 < static_cast<int32>(fHistory.size()))
+		fHistory.resize(fHistoryIndex + 1);
+
+	fHistory.push_back(current);
+	if (fHistory.size() > 80)
 		fHistory.erase(fHistory.begin());
-		if (fHistoryIndex > 0)
-			--fHistoryIndex;
-	}
 
-	fHistory.push_back(snap);
 	fHistoryIndex = static_cast<int32>(fHistory.size()) - 1;
 }
 
-void MarkdownEditorView::ApplySnapshot(const EditorSnapshot& snap)
+bool MarkdownEditorView::CanUndoAction() const
 {
-	fSuppressNotify = true;
-	SetText(snap.text.c_str());
-	HighlightSyntax();
-	Select(snap.selStart, snap.selEnd);
-	fSuppressNotify = false;
+	return fHistoryIndex > 0;
+}
 
+bool MarkdownEditorView::CanRedoAction() const
+{
+	return fHistoryIndex >= 0 && fHistoryIndex + 1 < static_cast<int32>(fHistory.size());
+}
+
+void MarkdownEditorView::PerformUndo()
+{
+	if (!CanUndoAction())
+		return;
+	--fHistoryIndex;
+	fSuppressNotify = true;
+	SetText(fHistory[fHistoryIndex].c_str());
+	fSuppressNotify = false;
+	HighlightSyntax();
+	if (fGutter != nullptr)
+		fGutter->Invalidate();
+	if (fTarget != nullptr)
+		BMessenger(fTarget).SendMessage(fChangeMsg);
+}
+
+void MarkdownEditorView::PerformRedo()
+{
+	if (!CanRedoAction())
+		return;
+	++fHistoryIndex;
+	fSuppressNotify = true;
+	SetText(fHistory[fHistoryIndex].c_str());
+	fSuppressNotify = false;
+	HighlightSyntax();
+	if (fGutter != nullptr)
+		fGutter->Invalidate();
 	if (fTarget != nullptr)
 		BMessenger(fTarget).SendMessage(fChangeMsg);
 }
@@ -115,22 +178,6 @@ void MarkdownEditorView::ReplaceAllWithUndo(const char* newText)
 		BMessenger(fTarget).SendMessage(fChangeMsg);
 }
 
-void MarkdownEditorView::PerformUndo()
-{
-	if (CanUndoAction()) {
-		--fHistoryIndex;
-		ApplySnapshot(fHistory[fHistoryIndex]);
-	}
-}
-
-void MarkdownEditorView::PerformRedo()
-{
-	if (CanRedoAction()) {
-		++fHistoryIndex;
-		ApplySnapshot(fHistory[fHistoryIndex]);
-	}
-}
-
 void MarkdownEditorView::InsertText(const char* text, int32 length, int32 offset,
 	const text_run_array* runs)
 {
@@ -146,36 +193,23 @@ void MarkdownEditorView::InsertText(const char* text, int32 length, int32 offset
 
 		fSuppressNotify = true;
 
-		// 1. Trzy odwrócone apostrofy ``` -> automatyczne zamknięcie bloku kodu
 		if (ch == '`' && afterPos >= 3
 			&& buf[afterPos - 2] == '`' && buf[afterPos - 3] == '`') {
-			// Jeśli wcześniej domknęliśmy pojedyncze `, zamieniamy je na pełny blok
 			if (afterPos < total && buf[afterPos] == '`')
 				BTextView::DeleteText(afterPos, afterPos + 1);
 			const char* closingBlock = "\n\n```";
 			BTextView::InsertText(closingBlock, 5, afterPos, nullptr);
 			Select(afterPos + 1, afterPos + 1);
-		}
-		// 2. Pojedynczy znak kodu ` -> domknięcie `
-		else if (ch == '`' && (afterPos == 1 || buf[afterPos - 2] != '`')) {
+		} else if (ch == '`' && (afterPos == 1 || buf[afterPos - 2] != '`')) {
 			BTextView::InsertText("`", 1, afterPos, nullptr);
 			Select(afterPos, afterPos);
-		}
-		// 3. Nawiasy [ (w tym [[ -> [[]]) oraz (
-		else if (ch == '[') {
-			if (afterPos >= 2 && buf[afterPos - 2] == '[' && afterPos < total && buf[afterPos] == ']') {
-				BTextView::InsertText("]", 1, afterPos, nullptr);
-				Select(afterPos, afterPos);
-			} else {
-				BTextView::InsertText("]", 1, afterPos, nullptr);
-				Select(afterPos, afterPos);
-			}
+		} else if (ch == '[') {
+			BTextView::InsertText("]", 1, afterPos, nullptr);
+			Select(afterPos, afterPos);
 		} else if (ch == '(') {
 			BTextView::InsertText(")", 1, afterPos, nullptr);
 			Select(afterPos, afterPos);
-		}
-		// 4. Gwiazdka * (kursywa *...* oraz pogrubienie **...**)
-		else if (ch == '*') {
+		} else if (ch == '*') {
 			if (afterPos >= 2 && buf[afterPos - 2] == '*' && afterPos < total && buf[afterPos] == '*') {
 				BTextView::InsertText("*", 1, afterPos, nullptr);
 				Select(afterPos, afterPos);
@@ -183,23 +217,18 @@ void MarkdownEditorView::InsertText(const char* text, int32 length, int32 offset
 				BTextView::InsertText("*", 1, afterPos, nullptr);
 				Select(afterPos, afterPos);
 			}
-		}
-		// 5. Podwójne ~~ (przekreślenie) oraz == (wyróżnienie)
-		else if (ch == '~' && afterPos >= 2 && buf[afterPos - 2] == '~') {
+		} else if (ch == '~' && afterPos >= 2 && buf[afterPos - 2] == '~') {
 			BTextView::InsertText("~~", 2, afterPos, nullptr);
 			Select(afterPos, afterPos);
 		} else if (ch == '=' && afterPos >= 2 && buf[afterPos - 2] == '=') {
 			BTextView::InsertText("==", 2, afterPos, nullptr);
 			Select(afterPos, afterPos);
-		}
-		// 6. Inteligentny Enter dla list i cytatów
-		else if (ch == '\n' && offset > 0) {
+		} else if (ch == '\n' && offset > 0) {
 			int32 prevLineStart = offset - 1;
 			while (prevLineStart > 0 && buf[prevLineStart - 1] != '\n')
 				--prevLineStart;
 			std::string prevLine(buf + prevLineStart, offset - prevLineStart);
 
-			// Przycinamy końcowe spacje do sprawdzenia, czy linia zawiera tylko pusty znacznik
 			std::string trimmed = prevLine;
 			while (!trimmed.empty() && (trimmed.back() == ' ' || trimmed.back() == '\t'))
 				trimmed.pop_back();
@@ -215,7 +244,6 @@ void MarkdownEditorView::InsertText(const char* text, int32 length, int32 offset
 			}
 
 			if (isEmptyMarker) {
-				// Usuwamy pusty znacznik i zostawiamy czystą linię
 				BTextView::DeleteText(prevLineStart, offset);
 				Select(prevLineStart + 1, prevLineStart + 1);
 			} else if (prevLine.rfind("- [ ] ", 0) == 0 || prevLine.rfind("- [x] ", 0) == 0 || prevLine.rfind("- [X] ", 0) == 0) {
@@ -243,6 +271,8 @@ void MarkdownEditorView::InsertText(const char* text, int32 length, int32 offset
 
 	HighlightSyntax();
 	RecordSnapshot();
+	if (fGutter != nullptr)
+		fGutter->Invalidate();
 	if (fTarget != nullptr)
 		BMessenger(fTarget).SendMessage(fChangeMsg);
 }
@@ -253,53 +283,83 @@ void MarkdownEditorView::DeleteText(int32 fromOffset, int32 toOffset)
 	if (!fSuppressNotify) {
 		HighlightSyntax();
 		RecordSnapshot();
+		if (fGutter != nullptr)
+			fGutter->Invalidate();
 		if (fTarget != nullptr)
 			BMessenger(fTarget).SendMessage(fChangeMsg);
 	}
 }
 
-void MarkdownEditorView::SetSearchHighlight(int32 start, int32 end)
+static bool IsWordCharUTF8(unsigned char c)
 {
-	fSearchStart = start;
-	fSearchEnd = end;
-	HighlightSyntax();
+	if (c >= 0x80)
+		return true;
+	return std::isalpha(c) != 0;
+}
+
+bool MarkdownEditorView::FindWordBoundsAt(int32 offset, int32& outStart, int32& outEnd, std::string& outWord) const
+{
+	const char* buf = Text();
+	int32 len = TextLength();
+	if (buf == nullptr || offset < 0 || offset > len)
+		return false;
+
+	int32 pos = offset;
+	if (pos == len && pos > 0)
+		--pos;
+	if (pos > 0 && !IsWordCharUTF8(static_cast<unsigned char>(buf[pos]))
+		&& IsWordCharUTF8(static_cast<unsigned char>(buf[pos - 1]))) {
+		--pos;
+	}
+	if (!IsWordCharUTF8(static_cast<unsigned char>(buf[pos])))
+		return false;
+
+	int32 s = pos;
+	while (s > 0 && IsWordCharUTF8(static_cast<unsigned char>(buf[s - 1])))
+		--s;
+	int32 e = pos + 1;
+	while (e < len && IsWordCharUTF8(static_cast<unsigned char>(buf[e])))
+		++e;
+
+	outStart = s;
+	outEnd = e;
+	outWord.assign(buf + s, e - s);
+	return !outWord.empty();
 }
 
 void MarkdownEditorView::HighlightSyntax()
 {
 	int32 totalLen = TextLength();
-	int32 luma = (fBgColor.red * 299 + fBgColor.green * 587 + fBgColor.blue * 114) / 1000;
-	bool isDark = (luma < 128);
+	const char* buf = Text();
+	rgb_color bg = ViewColor();
+	bool isDark = (bg.red < 128);
 
-	rgb_color baseFg = isDark ? make_color(235, 240, 245) : make_color(30, 35, 42);
-	rgb_color headerCol = isDark ? make_color(99, 179, 237) : make_color(25, 100, 180);
-	rgb_color boldCol = isDark ? make_color(246, 224, 94) : make_color(170, 110, 0);
-	rgb_color italicCol = isDark ? make_color(129, 230, 217) : make_color(20, 130, 120);
-	rgb_color codeCol = isDark ? make_color(104, 211, 145) : make_color(30, 135, 70);
-	rgb_color quoteCol = isDark ? make_color(183, 148, 244) : make_color(110, 65, 180);
-	rgb_color strikeCol = isDark ? make_color(252, 129, 129) : make_color(190, 45, 45);
-	rgb_color linkCol = isDark ? make_color(79, 209, 197) : make_color(15, 115, 150);
-	rgb_color hrCol = isDark ? make_color(113, 128, 150) : make_color(150, 160, 175);
+	rgb_color textCol = isDark ? make_color(232, 236, 242) : make_color(30, 34, 42);
+	rgb_color hCol = isDark ? make_color(100, 185, 255) : make_color(15, 95, 195);
+	rgb_color boldCol = isDark ? make_color(255, 210, 120) : make_color(165, 85, 10);
+	rgb_color italicCol = isDark ? make_color(195, 165, 255) : make_color(115, 55, 185);
+	rgb_color codeCol = isDark ? make_color(130, 225, 165) : make_color(20, 130, 65);
+	rgb_color quoteCol = isDark ? make_color(155, 165, 180) : make_color(105, 115, 130);
+	rgb_color listCol = isDark ? make_color(255, 145, 120) : make_color(195, 65, 35);
+	rgb_color linkCol = isDark ? make_color(95, 215, 235) : make_color(10, 125, 165);
+	rgb_color spellErrCol = isDark ? make_color(255, 105, 105) : make_color(210, 35, 35);
 
+	BFont normalFont(fBaseFont);
 	BFont boldFont(fBaseFont);
 	boldFont.SetFace(B_BOLD_FACE);
-
 	BFont italicFont(fBaseFont);
 	italicFont.SetFace(B_ITALIC_FACE);
-
 	BFont strikeFont(fBaseFont);
 	strikeFont.SetFace(B_STRIKEOUT_FACE);
+	BFont h1Font(boldFont);
+	h1Font.SetSize(fBaseFont.Size() * 1.25f);
+	BFont h2Font(boldFont);
+	h2Font.SetSize(fBaseFont.Size() * 1.12f);
 
-	BFont linkFont(fBaseFont);
-	linkFont.SetFace(B_UNDERSCORE_FACE);
-
-	SetFontAndColor(0, totalLen, &fBaseFont, B_FONT_ALL, &baseFg);
-	if (fGutter != nullptr && !fGutter->IsHidden())
-		fGutter->Invalidate();
-	if (totalLen <= 0)
+	SetFontAndColor(0, totalLen, &normalFont, B_FONT_ALL, &textCol);
+	if (totalLen == 0)
 		return;
 
-	const char* buf = Text();
 	int32 pos = 0;
 	bool inCodeBlock = false;
 
@@ -309,53 +369,81 @@ void MarkdownEditorView::HighlightSyntax()
 			++lineEnd;
 
 		int32 lineLen = lineEnd - pos;
-		if (lineLen >= 3 && strncmp(buf + pos, "```", 3) == 0) {
+		if (lineLen >= 3 && buf[pos] == '`' && buf[pos + 1] == '`' && buf[pos + 2] == '`') {
 			inCodeBlock = !inCodeBlock;
 			SetFontAndColor(pos, lineEnd, &boldFont, B_FONT_ALL, &codeCol);
 		} else if (inCodeBlock) {
-			SetFontAndColor(pos, lineEnd, &fBaseFont, B_FONT_ALL, &codeCol);
-		} else if (lineLen >= 2 && buf[pos] == '|') {
-			bool isSep = (strstr(std::string(buf + pos, lineLen).c_str(), "---") != nullptr);
-			SetFontAndColor(pos, lineEnd, isSep ? &boldFont : &fBaseFont, B_FONT_ALL, &linkCol);
-		} else if (lineLen == 3 && (strncmp(buf + pos, "---", 3) == 0 || strncmp(buf + pos, "***", 3) == 0)) {
-			SetFontAndColor(pos, lineEnd, &boldFont, B_FONT_ALL, &hrCol);
-		} else if (lineLen >= 2 && buf[pos] == '#') {
-			SetFontAndColor(pos, lineEnd, &boldFont, B_FONT_ALL, &headerCol);
-		} else if (lineLen >= 2 && buf[pos] == '>' && buf[pos + 1] == ' ') {
-			SetFontAndColor(pos, lineEnd, &italicFont, B_FONT_ALL, &quoteCol);
-		} else {
-			if (lineLen >= 6 && (strncmp(buf + pos, "- [ ] ", 6) == 0
+			SetFontAndColor(pos, lineEnd, &normalFont, B_FONT_ALL, &codeCol);
+		} else if (lineLen > 0) {
+			bool isHeading = false;
+			if (lineLen >= 4 && strncmp(buf + pos, "### ", 4) == 0) {
+				SetFontAndColor(pos, lineEnd, &boldFont, B_FONT_ALL, &hCol);
+				isHeading = true;
+			} else if (lineLen >= 3 && strncmp(buf + pos, "## ", 3) == 0) {
+				SetFontAndColor(pos, lineEnd, &h2Font, B_FONT_ALL, &hCol);
+				isHeading = true;
+			} else if (lineLen >= 2 && strncmp(buf + pos, "# ", 2) == 0) {
+				SetFontAndColor(pos, lineEnd, &h1Font, B_FONT_ALL, &hCol);
+				isHeading = true;
+			} else if (buf[pos] == '>') {
+				SetFontAndColor(pos, lineEnd, &italicFont, B_FONT_ALL, &quoteCol);
+			} else if (lineLen >= 6 && (strncmp(buf + pos, "- [ ] ", 6) == 0
 				|| strncmp(buf + pos, "- [x] ", 6) == 0 || strncmp(buf + pos, "- [X] ", 6) == 0)) {
-				SetFontAndColor(pos, pos + 6, &boldFont, B_FONT_ALL, &codeCol);
-			} else if (lineLen >= 2 && (buf[pos] == '-' || buf[pos] == '*') && buf[pos + 1] == ' ') {
-				SetFontAndColor(pos, pos + 2, &boldFont, B_FONT_ALL, &quoteCol);
-			} else if (lineLen >= 3 && buf[pos] >= '0' && buf[pos] <= '9') {
-				int32 dEnd = pos + 1;
-				while (dEnd < lineEnd && buf[dEnd] >= '0' && buf[dEnd] <= '9') ++dEnd;
-				if (dEnd + 1 < lineEnd && buf[dEnd] == '.' && buf[dEnd + 1] == ' ')
-					SetFontAndColor(pos, dEnd + 2, &boldFont, B_FONT_ALL, &quoteCol);
+				SetFontAndColor(pos, pos + 6, &boldFont, B_FONT_ALL, &linkCol);
+			} else if (lineLen >= 2 && (strncmp(buf + pos, "- ", 2) == 0
+				|| strncmp(buf + pos, "* ", 2) == 0)) {
+				SetFontAndColor(pos, pos + 2, &boldFont, B_FONT_ALL, &listCol);
+			} else if (buf[pos] >= '0' && buf[pos] <= '9') {
+				int32 d = pos;
+				while (d < lineEnd && buf[d] >= '0' && buf[d] <= '9') ++d;
+				if (d + 1 < lineEnd && buf[d] == '.' && buf[d + 1] == ' ')
+					SetFontAndColor(pos, d + 2, &boldFont, B_FONT_ALL, &listCol);
+			} else if (buf[pos] == '|') {
+				SetFontAndColor(pos, lineEnd, &normalFont, B_FONT_ALL, &linkCol);
+			}
+
+			if (fSpellCheckEnabled && fSpellChecker != nullptr && fSpellChecker->IsAvailable()) {
+				int32 sIdx = pos;
+				bool inInlineCode = false;
+				while (sIdx < lineEnd) {
+					if (buf[sIdx] == '`') {
+						inInlineCode = !inInlineCode;
+						++sIdx;
+						continue;
+					}
+					if (inInlineCode) {
+						++sIdx;
+						continue;
+					}
+					if (sIdx + 7 < lineEnd && (strncmp(buf + sIdx, "http://", 7) == 0
+						|| strncmp(buf + sIdx, "https://", 8) == 0)) {
+						while (sIdx < lineEnd && buf[sIdx] != ' ' && buf[sIdx] != ')')
+							++sIdx;
+						continue;
+					}
+					if (IsWordCharUTF8(static_cast<unsigned char>(buf[sIdx]))) {
+						int32 wStart = sIdx;
+						while (sIdx < lineEnd && IsWordCharUTF8(static_cast<unsigned char>(buf[sIdx])))
+							++sIdx;
+						std::string word(buf + wStart, sIdx - wStart);
+						if (!fSpellChecker->CheckWord(word)) {
+							BFont errFont(isHeading ? boldFont : normalFont);
+							errFont.SetFace(errFont.Face() | B_UNDERSCORE_FACE);
+							SetFontAndColor(wStart, sIdx, &errFont, B_FONT_ALL, &spellErrCol);
+						}
+					} else {
+						++sIdx;
+					}
+				}
 			}
 
 			for (int32 i = pos; i < lineEnd; ++i) {
-				if (i + 1 < lineEnd && buf[i] == '!' && buf[i + 1] == '[') {
-					int32 closeB = i + 2;
-					while (closeB < lineEnd && buf[closeB] != ']') ++closeB;
-					if (closeB + 2 < lineEnd && buf[closeB + 1] == '(') {
-						int32 closeP = closeB + 2;
-						while (closeP < lineEnd && buf[closeP] != ')') ++closeP;
-						if (closeP < lineEnd) {
-							SetFontAndColor(i, closeP + 1, &boldFont, B_FONT_ALL, &codeCol);
-							i = closeP;
-							continue;
-						}
-					}
-				}
-				if (i + 1 < lineEnd && buf[i] == '=' && buf[i + 1] == '=') {
-					int32 end = i + 2;
-					while (end + 1 < lineEnd && !(buf[end] == '=' && buf[end + 1] == '=')) ++end;
-					if (end + 1 < lineEnd) {
-						SetFontAndColor(i, end + 2, &boldFont, B_FONT_ALL, &boldCol);
-						i = end + 1;
+				if (buf[i] == '`') {
+					int32 end = i + 1;
+					while (end < lineEnd && buf[end] != '`') ++end;
+					if (end < lineEnd) {
+						SetFontAndColor(i, end + 1, &normalFont, B_FONT_ALL, &codeCol);
+						i = end;
 						continue;
 					}
 				}
@@ -372,12 +460,29 @@ void MarkdownEditorView::HighlightSyntax()
 					int32 end = i + 2;
 					while (end + 1 < lineEnd && !(buf[end] == '~' && buf[end + 1] == '~')) ++end;
 					if (end + 1 < lineEnd) {
-						SetFontAndColor(i, end + 2, &strikeFont, B_FONT_ALL, &strikeCol);
+						SetFontAndColor(i, end + 2, &strikeFont, B_FONT_ALL, &quoteCol);
 						i = end + 1;
 						continue;
 					}
 				}
-				// Tagi #nazwa w linii
+				if (i + 1 < lineEnd && buf[i] == '=' && buf[i + 1] == '=') {
+					int32 end = i + 2;
+					while (end + 1 < lineEnd && !(buf[end] == '=' && buf[end + 1] == '=')) ++end;
+					if (end + 1 < lineEnd) {
+						SetFontAndColor(i, end + 2, &boldFont, B_FONT_ALL, &listCol);
+						i = end + 1;
+						continue;
+					}
+				}
+				if (buf[i] == '*' && (i + 1 < lineEnd && buf[i + 1] != '*')) {
+					int32 end = i + 1;
+					while (end < lineEnd && buf[end] != '*') ++end;
+					if (end < lineEnd) {
+						SetFontAndColor(i, end + 1, &italicFont, B_FONT_ALL, &italicCol);
+						i = end;
+						continue;
+					}
+				}
 				if (buf[i] == '#' && (i == pos || buf[i - 1] == ' ' || buf[i - 1] == '\t')
 					&& i + 1 < lineEnd && buf[i + 1] != '#' && buf[i + 1] != ' ') {
 					int32 tEnd = i + 1;
@@ -389,7 +494,6 @@ void MarkdownEditorView::HighlightSyntax()
 					i = tEnd - 1;
 					continue;
 				}
-				// Linki wiki [[Tytuł notatki]]
 				if (i + 1 < lineEnd && buf[i] == '[' && buf[i + 1] == '[') {
 					int32 end = i + 2;
 					while (end + 1 < lineEnd && !(buf[end] == ']' && buf[end + 1] == ']')) ++end;
@@ -400,34 +504,16 @@ void MarkdownEditorView::HighlightSyntax()
 					}
 				}
 				if (buf[i] == '[') {
-					int32 closeBracket = i + 1;
-					while (closeBracket < lineEnd && buf[closeBracket] != ']') ++closeBracket;
-					if (closeBracket + 2 < lineEnd && buf[closeBracket + 1] == '(') {
-						int32 closeParen = closeBracket + 2;
-						while (closeParen < lineEnd && buf[closeParen] != ')') ++closeParen;
-						if (closeParen < lineEnd) {
-							SetFontAndColor(i, closeParen + 1, &linkFont, B_FONT_ALL, &linkCol);
-							i = closeParen;
+					int32 closeB = i + 1;
+					while (closeB < lineEnd && buf[closeB] != ']') ++closeB;
+					if (closeB + 2 < lineEnd && buf[closeB + 1] == '(') {
+						int32 closeP = closeB + 2;
+						while (closeP < lineEnd && buf[closeP] != ')') ++closeP;
+						if (closeP < lineEnd) {
+							SetFontAndColor(i, closeP + 1, &normalFont, B_FONT_ALL, &linkCol);
+							i = closeP;
 							continue;
 						}
-					}
-				}
-				if (buf[i] == '`') {
-					int32 end = i + 1;
-					while (end < lineEnd && buf[end] != '`') ++end;
-					if (end < lineEnd) {
-						SetFontAndColor(i, end + 1, &fBaseFont, B_FONT_ALL, &codeCol);
-						i = end;
-						continue;
-					}
-				}
-				if (buf[i] == '*') {
-					int32 end = i + 1;
-					while (end < lineEnd && buf[end] != '*') ++end;
-					if (end < lineEnd && end > i + 1) {
-						SetFontAndColor(i, end + 1, &italicFont, B_FONT_ALL, &italicCol);
-						i = end;
-						continue;
 					}
 				}
 			}
@@ -444,36 +530,176 @@ void MarkdownEditorView::HighlightSyntax()
 	}
 }
 
+void MarkdownEditorView::SetSearchHighlight(int32 start, int32 end)
+{
+	fSearchStart = start;
+	fSearchEnd = end;
+	HighlightSyntax();
+}
+
+void MarkdownEditorView::MouseDown(BPoint where)
+{
+	uint32 buttons = 0;
+	BPoint curPos;
+	GetMouse(&curPos, &buttons, false);
+
+	if ((buttons & B_SECONDARY_MOUSE_BUTTON) != 0) {
+		int32 clickOffset = OffsetAt(where);
+		int32 selStart = 0, selEnd = 0;
+		GetSelection(&selStart, &selEnd);
+
+		BPopUpMenu* menu = new BPopUpMenu("editor_context", false, false);
+
+		int32 wStart = -1, wEnd = -1;
+		std::string clickedWord;
+		if (fSpellCheckEnabled && fSpellChecker != nullptr && fSpellChecker->IsAvailable()
+			&& FindWordBoundsAt(clickOffset, wStart, wEnd, clickedWord)) {
+			if (!fSpellChecker->CheckWord(clickedWord)) {
+				auto suggestions = fSpellChecker->Suggest(clickedWord);
+				int32 maxSug = suggestions.size() > 6 ? 6 : static_cast<int32>(suggestions.size());
+				if (maxSug > 0) {
+					for (int32 i = 0; i < maxSug; ++i) {
+						BMessage* sugMsg = new BMessage(MSG_CTX_SPELL_REPLACE);
+						sugMsg->AddInt32("start", wStart);
+						sugMsg->AddInt32("end", wEnd);
+						sugMsg->AddString("word", suggestions[i].c_str());
+						menu->AddItem(new IconMenuItem(suggestions[i].c_str(), sugMsg,
+							VectorIcons::Create(VICON_SPELL_CHECK, 16)));
+					}
+				} else {
+					BMenuItem* noSug = new BMenuItem(B_TRANSLATE("(No spelling suggestions)"), nullptr);
+					noSug->SetEnabled(false);
+					menu->AddItem(noSug);
+				}
+
+				BMessage* addMsg = new BMessage(MSG_CTX_SPELL_ADD);
+				addMsg->AddString("word", clickedWord.c_str());
+				BString addLabel;
+				addLabel.SetToFormat(B_TRANSLATE("Add \"%s\" to dictionary"), clickedWord.c_str());
+				menu->AddItem(new IconMenuItem(addLabel.String(), addMsg,
+					VectorIcons::Create(VICON_NEW_NOTE, 16)));
+				menu->AddSeparatorItem();
+			}
+		}
+
+		BMenuItem* undoItem = new IconMenuItem(B_TRANSLATE("Undo"), new BMessage(MSG_CTX_UNDO),
+			VectorIcons::Create(VICON_UNDO, 16), 'Z');
+		undoItem->SetEnabled(CanUndoAction());
+		menu->AddItem(undoItem);
+
+		BMenuItem* redoItem = new IconMenuItem(B_TRANSLATE("Redo"), new BMessage(MSG_CTX_REDO),
+			VectorIcons::Create(VICON_REDO, 16), 'Z', B_SHIFT_KEY);
+		redoItem->SetEnabled(CanRedoAction());
+		menu->AddItem(redoItem);
+
+		menu->AddSeparatorItem();
+
+		bool hasSelection = (selEnd > selStart);
+		BMenuItem* cutItem = new IconMenuItem(B_TRANSLATE("Cut"), new BMessage(MSG_CTX_CUT),
+			VectorIcons::Create(VICON_CUT, 16), 'X');
+		cutItem->SetEnabled(hasSelection);
+		menu->AddItem(cutItem);
+
+		BMenuItem* copyItem = new IconMenuItem(B_TRANSLATE("Copy"), new BMessage(MSG_CTX_COPY),
+			VectorIcons::Create(VICON_COPY, 16), 'C');
+		copyItem->SetEnabled(hasSelection);
+		menu->AddItem(copyItem);
+
+		bool canPaste = false;
+		if (be_clipboard->Lock()) {
+			BMessage* clipData = be_clipboard->Data();
+			if (clipData != nullptr && clipData->HasData("text/plain", B_MIME_TYPE))
+				canPaste = true;
+			be_clipboard->Unlock();
+		}
+		BMenuItem* pasteItem = new IconMenuItem(B_TRANSLATE("Paste"), new BMessage(MSG_CTX_PASTE),
+			VectorIcons::Create(VICON_PASTE, 16), 'V');
+		pasteItem->SetEnabled(canPaste);
+		menu->AddItem(pasteItem);
+
+		menu->AddSeparatorItem();
+
+		menu->AddItem(new IconMenuItem(B_TRANSLATE("Select all"), new BMessage(MSG_CTX_SELECT_ALL),
+			VectorIcons::Create(VICON_SELECT_ALL, 16), 'A'));
+
+		menu->AddItem(new IconMenuItem(B_TRANSLATE("Find & Replace…"), new BMessage(MSG_CTX_FIND_REPLACE),
+			VectorIcons::Create(VICON_SEARCH, 16), 'H'));
+
+		menu->AddSeparatorItem();
+
+		BMenuItem* spellToggle = new IconMenuItem(B_TRANSLATE("Check spelling"),
+			new BMessage(MSG_CTX_TOGGLE_SPELL), VectorIcons::Create(VICON_SPELL_CHECK, 16));
+		spellToggle->SetMarked(fSpellCheckEnabled);
+		menu->AddItem(spellToggle);
+
+		menu->SetTargetForItems(this);
+		ConvertToScreen(&where);
+		menu->Go(where, true, true, true);
+		return;
+	}
+
+	BTextView::MouseDown(where);
+}
+
 void MarkdownEditorView::MessageReceived(BMessage* msg)
 {
-	if (msg->what == B_SIMPLE_DATA) {
-		entry_ref ref;
-		if (msg->FindRef("refs", &ref) == B_OK) {
-			BString fileName(ref.name);
-			if (fileName.IEndsWith(".md") || fileName.IEndsWith(".markdown")
-				|| fileName.IEndsWith(".txt") || fileName.IEndsWith(".tka")) {
-				if (Window() != nullptr)
-					Window()->PostMessage(msg);
-				return;
-			}
-
-			BPath path(&ref);
-			BNode node(&ref);
-			BNodeInfo info(&node);
-			char mime[B_MIME_TYPE_LENGTH] = {0};
-			info.GetType(mime);
-
-			BString toInsert;
-			if (strncmp(mime, "image/", 6) == 0) {
-				toInsert.SetToFormat("![%s](%s)\n", ref.name, path.Path());
-			} else {
-				toInsert.SetToFormat("[%s](%s)", ref.name, path.Path());
-			}
+	switch (msg->what) {
+		case MSG_CTX_UNDO: PerformUndo(); return;
+		case MSG_CTX_REDO: PerformRedo(); return;
+		case MSG_CTX_CUT: Cut(be_clipboard); return;
+		case MSG_CTX_COPY: Copy(be_clipboard); return;
+		case MSG_CTX_PASTE: Paste(be_clipboard); return;
+		case MSG_CTX_SELECT_ALL: SelectAll(); return;
+		case MSG_CTX_FIND_REPLACE:
+			if (Window() != nullptr) Window()->PostMessage('tgfb');
+			return;
+		case MSG_CTX_TOGGLE_SPELL:
+			SetSpellCheckEnabled(!fSpellCheckEnabled);
+			return;
+		case MSG_CTX_SPELL_REPLACE: {
 			int32 s = 0, e = 0;
-			GetSelection(&s, &e);
-			Insert(s, toInsert.String(), toInsert.Length());
+			const char* word = nullptr;
+			if (msg->FindInt32("start", &s) == B_OK && msg->FindInt32("end", &e) == B_OK
+				&& msg->FindString("word", &word) == B_OK && word != nullptr) {
+				ReplaceRangeWithUndo(s, e, word);
+			}
 			return;
 		}
+		case MSG_CTX_SPELL_ADD: {
+			const char* word = nullptr;
+			if (msg->FindString("word", &word) == B_OK && word != nullptr && fSpellChecker != nullptr) {
+				fSpellChecker->AddUserWord(word);
+				HighlightSyntax();
+			}
+			return;
+		}
+		case B_SIMPLE_DATA: {
+			entry_ref ref;
+			if (msg->FindRef("refs", &ref) == B_OK) {
+				BString fileName(ref.name);
+				if (fileName.IEndsWith(".md") || fileName.IEndsWith(".markdown")
+					|| fileName.IEndsWith(".txt") || fileName.IEndsWith(".tka")) {
+					if (Window() != nullptr) Window()->PostMessage(msg);
+					return;
+				}
+				BPath path(&ref);
+				BNode node(&ref);
+				BNodeInfo info(&node);
+				char mime[B_MIME_TYPE_LENGTH] = {0};
+				info.GetType(mime);
+				BString toInsert;
+				if (strncmp(mime, "image/", 6) == 0)
+					toInsert.SetToFormat("![%s](%s)\n", ref.name, path.Path());
+				else
+					toInsert.SetToFormat("[%s](%s)", ref.name, path.Path());
+				int32 s = 0, e = 0;
+				GetSelection(&s, &e);
+				Insert(s, toInsert.String(), toInsert.Length());
+				return;
+			}
+			break;
+		}
+		default: break;
 	}
 	BTextView::MessageReceived(msg);
 }
