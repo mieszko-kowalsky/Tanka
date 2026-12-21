@@ -54,6 +54,7 @@ NotesListView::NotesListView(const char* name, DatabaseManager& db,
 
 void NotesListView::MouseDown(BPoint where)
 {
+	MakeFocus(true);
 	uint32 buttons = 0;
 	BPoint currentPos;
 	GetMouse(&currentPos, &buttons, false);
@@ -168,4 +169,21 @@ bool NotesListView::InitiateDrag(BPoint point, int32 index, bool wasSelected)
 	BPoint offset(point.x - frame.left, point.y - frame.top);
 	DragMessage(&dragMsg, dragBmp, B_OP_ALPHA, offset);
 	return true;
+}
+
+void NotesListView::KeyDown(const char* bytes, int32 numBytes)
+{
+	if (numBytes == 1 && bytes[0] == B_DELETE) {
+		int32 idx = CurrentSelection();
+		if (idx >= 0 && Window() != nullptr) {
+			auto* item = dynamic_cast<NoteItem*>(ItemAt(idx));
+			if (item != nullptr) {
+				BMessage delMsg(fDeleteMsg);
+				delMsg.AddInt64("note_id", item->Id());
+				Window()->PostMessage(&delMsg);
+				return;
+			}
+		}
+	}
+	BListView::KeyDown(bytes, numBytes);
 }

@@ -1509,8 +1509,17 @@ void TankaWindow::MessageReceived(BMessage* msg)
 			break;
 		}
 		case MSG_DEL_NOTE: {
-			int64_t targetId = fCurrentNoteId;
-			msg->FindInt64("note_id", &targetId);
+			int64_t targetId = -1;
+			if (msg->FindInt64("note_id", &targetId) != B_OK || targetId < 0) {
+				int32 sel = fNotesList->CurrentSelection();
+				if (sel >= 0) {
+					auto* ni = dynamic_cast<NoteItem*>(fNotesList->ItemAt(sel));
+					if (ni != nullptr)
+						targetId = ni->Id();
+				}
+				if (targetId < 0)
+					targetId = fCurrentNoteId;
+			}
 			if (targetId < 0)
 				break;
 

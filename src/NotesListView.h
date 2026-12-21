@@ -12,6 +12,7 @@ public:
 
 	void SetTrashMode(bool inTrash) { fInTrash = inTrash; }
 	void MouseDown(BPoint where) override;
+	void KeyDown(const char* bytes, int32 numBytes) override;
 	bool InitiateDrag(BPoint point, int32 index, bool wasSelected) override;
 
 private:
